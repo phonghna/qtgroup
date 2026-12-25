@@ -255,6 +255,25 @@
     main.main-col{padding-left:0;}
   }
 
+  /* ===== PNP-style compact tags + responsive "stack" table ===== */
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:color-mix(in srgb, var(--text-faint) 15%, transparent);white-space:nowrap;}
+  .tag.mk{background:color-mix(in srgb, var(--ac2) 14%, transparent);color:var(--ac2);font-weight:600;}
+  .tag.New,.tag.Checked{background:color-mix(in srgb, var(--accent) 14%, transparent);color:var(--accent);}
+  .tag.Ready_To_Ship{background:color-mix(in srgb, var(--ac2) 14%, transparent);color:var(--ac2);}
+  .tag.Shipping,.tag.Schedule,.tag.Reconfirm,.tag.No_Stock{background:color-mix(in srgb, var(--pending) 16%, transparent);color:var(--pending);}
+  .tag.Received{background:color-mix(in srgb, var(--good) 16%, transparent);color:var(--good);}
+  .tag.Cancel,.tag.Return,.tag.Error,.tag.Stop{background:color-mix(in srgb, var(--critical) 14%, transparent);color:var(--critical);}
+  .tag.seg.bad{background:color-mix(in srgb, var(--accent) 14%, transparent);color:var(--accent);}
+  .tag.seg.vip{background:color-mix(in srgb, var(--pending) 16%, transparent);color:var(--pending);}
+  table.stack{width:100%;}
+  @media (max-width: 760px){
+    table.stack thead{display:none;}
+    table.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--border);}
+    table.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;}
+    table.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--text-faint);}
+    table.stack td:empty{display:none;}
+  }
+
   .market-row{display:flex;flex-wrap:wrap;gap:8px;}
   .market-pill{
     display:flex;align-items:center;gap:8px;
@@ -771,20 +790,18 @@
     <div class="bulk-bar" id="bulkBar"></div>
     <div class="panel">
       <div class="table-scroll">
-        <table>
+        <table class="stack">
           <thead>
             <tr>
               <th class="td-check"><input type="checkbox" id="selectAllOrders" aria-label="Select all filtered orders"></th>
               <th data-i18n="orders.colOrderCode">Order code</th>
               <th data-i18n="orders.colDate">Date</th>
-              <th data-i18n="orders.colMkt">Mkt</th>
               <th data-i18n="orders.colCustomer">Customer</th>
-              <th data-i18n="orders.colChannel">Channel</th>
+              <th data-i18n="orders.colProducts">Products</th>
               <th data-i18n="orders.colStreamer">Streamer</th>
-              <th data-i18n="orders.colQty">Qty</th>
+              <th data-i18n="orders.colShipVia">Ship via</th>
               <th data-i18n="orders.colTotal">Total</th>
               <th data-i18n="orders.colStatus">Status</th>
-              <th data-i18n="orders.colPic">PIC</th>
             </tr>
           </thead>
           <tbody id="ordersBody"></tbody>
@@ -794,6 +811,7 @@
         <svg viewBox="0 0 24 24" fill="none"><path d="M3 8L12 3l9 5-9 5-9-5Z" stroke="currentColor" stroke-width="1.4"/><path d="M3 8v8l9 5 9-5V8" stroke="currentColor" stroke-width="1.4"/></svg>
         <div id="emptyText" data-i18n="orders.emptyFiltered">No orders match the current filters.</div>
       </div>
+      <div class="table-pagination" id="ordersPagination" style="display:flex;align-items:center;gap:10px;padding:10px 4px 2px;"></div>
     </div>
   </div>
 
@@ -1192,9 +1210,13 @@
       "orders.searchPlaceholder":"Tìm mã đơn, khách hàng, SĐT, sản phẩm hoặc mã vạch…",
       "orders.clearDateFilter":"Xoá bộ lọc ngày",
       "orders.newOrder":"Tạo đơn mới",
-      "orders.colOrderCode":"Mã đơn","orders.colDate":"Ngày","orders.colMkt":"TT","orders.colCustomer":"Khách hàng",
-      "orders.colChannel":"Kênh","orders.colStreamer":"Streamer","orders.colQty":"SL","orders.colTotal":"Tổng tiền",
+      "orders.colOrderCode":"Mã đơn","orders.colDate":"Ngày","orders.colMkt":"TT","orders.colCustomer":"Khách",
+      "orders.colChannel":"Kênh","orders.colStreamer":"Streamer","orders.colQty":"SL","orders.colTotal":"Tổng",
       "orders.colStatus":"Trạng thái","orders.colPic":"Phụ trách",
+      "orders.colProducts":"Sản phẩm","orders.colShipVia":"Giao",
+      "orders.pageOf":"Trang {a}/{b}","orders.prev":"‹ Trước","orders.next":"Sau ›",
+      "orders.allStreamers":"Mọi streamer","orders.allMonths":"Mọi tháng","orders.yourOrders":"Đơn của bạn: {n}",
+      "seg.Blocked":"Chặn","seg.Frequent canceller":"Hay huỷ","seg.VIP":"VIP","orders.noShip":"—",
       "orders.emptyFiltered":"Không có đơn nào khớp với bộ lọc hiện tại.",
       "orders.emptyNone":"Chưa có đơn hàng nào — tạo đơn đầu tiên để bắt đầu.",
       "orders.statTotalOrders":"Tổng đơn hàng","orders.statRevenue":"Doanh thu","orders.statCompletionRate":"Tỷ lệ hoàn tất",
@@ -1252,6 +1274,10 @@
       "orders.colOrderCode":"Order code","orders.colDate":"Date","orders.colMkt":"Mkt","orders.colCustomer":"Customer",
       "orders.colChannel":"Channel","orders.colStreamer":"Streamer","orders.colQty":"Qty","orders.colTotal":"Total",
       "orders.colStatus":"Status","orders.colPic":"PIC",
+      "orders.colProducts":"Products","orders.colShipVia":"Ship via",
+      "orders.pageOf":"Page {a}/{b}","orders.prev":"‹ Prev","orders.next":"Next ›",
+      "orders.allStreamers":"All streamers","orders.allMonths":"All months","orders.yourOrders":"Your orders: {n}",
+      "seg.Blocked":"Blocked","seg.Frequent canceller":"Freq. cancel","seg.VIP":"VIP","orders.noShip":"—",
       "orders.emptyFiltered":"No orders match the current filters.",
       "orders.emptyNone":"No orders yet — create the first one to get started.",
       "orders.statTotalOrders":"Total orders","orders.statRevenue":"Revenue","orders.statCompletionRate":"Completion rate",
@@ -1274,10 +1300,16 @@
       return (v==="en"||v==="vi") ? v : "vi";
     }catch(e){ return "vi"; }
   }
-  function t(key){
+  function t(key, vars){
     var dict = I18N[state.lang] || I18N.vi;
-    if(Object.prototype.hasOwnProperty.call(dict, key)) return dict[key];
-    return (I18N.en[key] !== undefined) ? I18N.en[key] : key;
+    var s = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key]
+      : (I18N.en[key] !== undefined ? I18N.en[key] : key);
+    if(vars){
+      Object.keys(vars).forEach(function(k){
+        s = s.split("{"+k+"}").join(String(vars[k]));
+      });
+    }
+    return s;
   }
   function setLang(lang){
     if(lang!=="en" && lang!=="vi") return;
@@ -2230,42 +2262,82 @@
     renderAll();
   }
 
+  var ORDERS_PAGE_SIZE = 50;
+
+  // Inline customer-segment tags next to the name on the Orders list,
+  // matching PNP's compact segTags() treatment: only the three segments
+  // worth flagging at a glance (blocked / frequent-canceller / VIP).
+  function orderSegTags(cust){
+    if(!cust || !cust.seg || !cust.seg.length) return "";
+    var show = ["Blocked","Frequent canceller","VIP"];
+    return cust.seg.filter(function(s){ return show.indexOf(s)>=0; }).map(function(s){
+      var cls = s==="VIP" ? "seg vip" : "seg bad";
+      return '<span class="tag '+cls+'">'+escapeHtml(t("seg."+s))+'</span>';
+    }).join(" ");
+  }
+
+  function orderProductSummary(o){
+    return (o.items||[]).map(function(it){
+      var nm = it.variant ? it.product+" ("+it.variant+")" : it.product;
+      return escapeHtml(nm) + (it.qty>1 ? " ×"+it.qty : "");
+    }).join(", ");
+  }
+
   function renderTable(){
     var list = filteredOrders();
     var body = document.getElementById("ordersBody");
     var empty = document.getElementById("emptyState");
+    var pager = document.getElementById("ordersPagination");
+
+    // Reset to page 1 whenever the active filters change underneath us,
+    // so switching market/status/search doesn't leave the view stranded
+    // on a now out-of-range page.
+    var filterSig = [state.marketFilter,state.statusFilter,state.search,state.dateFrom,state.dateTo].join("|");
+    if(state.ordersFilterSig !== filterSig){
+      state.ordersFilterSig = filterSig;
+      state.ordersPage = 1;
+    }
 
     if(!list.length){
       body.innerHTML = "";
       empty.style.display = "block";
       document.getElementById("emptyText").textContent = state.orders.length ? t("orders.emptyFiltered") : t("orders.emptyNone");
+      if(pager) pager.innerHTML = "";
       renderBulkBar();
       syncSelectAllCheckbox();
       return;
     }
     empty.style.display = "none";
 
+    var perPage = ORDERS_PAGE_SIZE;
+    var pageCount = Math.max(1, Math.ceil(list.length/perPage));
+    if(!state.ordersPage || state.ordersPage>pageCount) state.ordersPage = 1;
+    if(state.ordersPage<1) state.ordersPage = 1;
+    var start = (state.ordersPage-1)*perPage;
+    var pageList = list.slice(start, start+perPage);
+
+    var custByKey = {};
+    buildCustomerIndex().forEach(function(c){ custByKey[c.key] = c; });
+
     var lockStatus = lockedBulkStatus();
-    body.innerHTML = list.map(function(o){
-      var meta = STATUS_META[o.status] || {label:o.status, group:"neutralst"};
+    body.innerHTML = pageList.map(function(o){
       var qty = o.items.reduce(function(s,it){ return s+it.qty; },0);
       var statusTxt = statusLabel(o.status);
       var total = o.total_amount!=null ? o.total_amount : computeTotal(o);
       var checked = !!state.selectedIds[o.id];
       var checkDisabled = lockStatus && o.status!==lockStatus && !checked;
+      var cust = custByKey[customerKeyFor(o)];
+      var segHtml = orderSegTags(cust);
       return '<tr class="clickable" data-id="'+o.id+'">'+
         '<td class="td-check"><input type="checkbox" class="order-check" data-id="'+o.id+'"'+(checked?' checked':'')+(checkDisabled?' disabled':'')+'></td>'+
-        '<td class="cell-code">'+escapeHtml(o.order_code)+'</td>'+
+        '<td class="cell-code">'+escapeHtml(o.order_code)+' <span class="tag mk">'+escapeHtml(marketLabel(o.market))+'</span></td>'+
         '<td class="num">'+fmtDate(o.order_date)+'</td>'+
-        '<td><span class="cell-market">'+MARKET_BY_KEY[o.market].code+'</span></td>'+
-        '<td class="cell-cust"><div class="name">'+escapeHtml(o.customer_name)+'</div><div class="sub">'+escapeHtml(o.phone)+'</div></td>'+
-        '<td>'+escapeHtml(o.channel)+'</td>'+
+        '<td class="cell-cust"><div class="name">'+escapeHtml(o.customer_name)+(segHtml?' '+segHtml:'')+'</div><div class="sub">'+escapeHtml(o.phone)+'</div></td>'+
+        '<td>'+orderProductSummary(o)+'</td>'+
         '<td>'+(o.streamer?escapeHtml(o.streamer):'<span style="color:var(--text-faint)">—</span>')+'</td>'+
-        '<td class="num">'+qty+'</td>'+
+        '<td>'+(o.carrier?escapeHtml(o.carrier):'<span style="color:var(--text-faint)">'+t("orders.noShip")+'</span>')+'</td>'+
         '<td class="num">'+fmtMoney(total)+'</td>'+
-        '<td><span class="badge" style="background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)">'+
-          '<span class="dot" style="background:var(--'+meta.group+')"></span>'+statusTxt+'</span></td>'+
-        '<td>'+escapeHtml(o.pic)+'</td>'+
+        '<td><span class="tag '+escapeHtml(o.status)+'">'+statusTxt+'</span></td>'+
       '</tr>';
     }).join("");
 
@@ -2296,6 +2368,21 @@
         renderTable();
       });
     });
+
+    if(pager){
+      if(pageCount<=1){
+        pager.innerHTML = "";
+      } else {
+        pager.innerHTML =
+          '<button type="button" class="btn btn-ghost" id="ordersPrev"'+(state.ordersPage<=1?' disabled':'')+'>'+t("orders.prev")+'</button>'+
+          '<span style="color:var(--text-muted);font-size:13px">'+t("orders.pageOf",{a:state.ordersPage,b:pageCount})+'</span>'+
+          '<button type="button" class="btn btn-ghost" id="ordersNext"'+(state.ordersPage>=pageCount?' disabled':'')+'>'+t("orders.next")+'</button>';
+        var prevBtn = document.getElementById("ordersPrev");
+        var nextBtn = document.getElementById("ordersNext");
+        if(prevBtn) prevBtn.addEventListener("click", function(){ state.ordersPage--; renderTable(); });
+        if(nextBtn) nextBtn.addEventListener("click", function(){ state.ordersPage++; renderTable(); });
+      }
+    }
 
     renderBulkBar();
     syncSelectAllCheckbox();
@@ -6294,6 +6381,20 @@
     var btn = document.getElementById("btnNewOrder");
     if(btn) btn.disabled = !can("canCreateOrder");
   };
+
+  // Auto-labels each cell of a ".stack" table with its column header text
+  // (via data-l), so the CSS above can turn it into a mobile card list
+  // without every call site having to repeat the header text per cell.
+  new MutationObserver(function(){
+    document.querySelectorAll(".stack td:not([data-l])").forEach(function(td){
+      var i = 0, p = td;
+      while(p = p.previousElementSibling){ i += p.colSpan || 1; }
+      var table = td.closest("table");
+      var headRow = table && table.rows[0];
+      var headCell = headRow && headRow.cells[i];
+      td.setAttribute("data-l", headCell ? headCell.textContent : "");
+    });
+  }).observe(document.documentElement, {childList:true, subtree:true});
 
   if(document.readyState==="loading"){
     document.addEventListener("DOMContentLoaded", init);
