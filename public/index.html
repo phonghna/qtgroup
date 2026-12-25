@@ -265,6 +265,15 @@
   .tag.Cancel,.tag.Return,.tag.Error,.tag.Stop{background:color-mix(in srgb, var(--critical) 14%, transparent);color:var(--critical);}
   .tag.seg.bad{background:color-mix(in srgb, var(--accent) 14%, transparent);color:var(--accent);}
   .tag.seg.vip{background:color-mix(in srgb, var(--pending) 16%, transparent);color:var(--pending);}
+  /* PNP-style alert/suggestion cards (left color bar by severity) */
+  .sug{display:grid;grid-template-columns:6px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+  .sug:last-child{border:0;}
+  .sug i{border-radius:3px;background:var(--text-faint);display:block;}
+  .sug.high i{background:var(--critical);}
+  .sug.mid i{background:var(--pending);}
+  .sug.low i{background:var(--ac2,var(--info));}
+  .sug h3{font-size:14px;font-weight:600;margin:0 0 2px;}
+  .sug a{color:var(--ac2,var(--info));}
   table.stack{width:100%;}
   @media (max-width: 760px){
     table.stack thead{display:none;}
@@ -713,6 +722,7 @@
       <div class="side-nav" role="tablist" aria-label="Sections">
         <div class="side-nav-group">
           <button role="tab" data-tab="dashboard" data-i18n="nav.dashboard" aria-selected="false">Tổng quan</button>
+          <button role="tab" data-tab="alerts" data-i18n="nav.alerts" aria-selected="false">Cảnh báo <span id="alertsTabBadge" class="mail-badge" hidden>0</span></button>
         </div>
 
         <div class="side-nav-group">
@@ -760,6 +770,7 @@
 
       <!-- ===== DASHBOARD TAB ===== -->
       <div class="tabpanel" id="panel-dashboard" hidden></div>
+      <div class="tabpanel" id="panel-alerts" hidden></div>
 
       <!-- ===== LIVE ENTRY TAB ===== -->
       <div class="tabpanel" id="panel-live-entry" hidden></div>
@@ -1148,8 +1159,8 @@
     return STAFF_SEED.map(function(u){ return Object.assign({}, u); });
   }
   var TAB_ACCESS = {
-    Admin:   ["dashboard","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","reconciliation","channels","users"],
-    Manager: ["dashboard","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","reconciliation"],
+    Admin:   ["dashboard","alerts","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","reconciliation","channels","users"],
+    Manager: ["dashboard","alerts","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","reconciliation"],
     CS:      ["live-entry","orders","customers","inventory","returns","streamers"],
     Packing: ["orders","inventory","purchase-orders","fulfillment","returns"]
   };
@@ -1173,6 +1184,23 @@
   var I18N = {
     vi: {
       "nav.dashboard":"Tổng quan",
+      "nav.alerts":"Cảnh báo",
+      "alerts.title":"{n} việc cần xử lý","alerts.subtitle":"Tự tính lại mỗi khi dữ liệu thay đổi. Bấm “Mở” để đến đúng chỗ xử lý.",
+      "alerts.none":"Không có cảnh báo nào.","alerts.open":"Mở →","alerts.viewAll":"Xem tất cả cảnh báo →","alerts.todo":"Việc cần làm ngay",
+      "alert.negStock.t":"{n} mã đang âm kho","alert.negStock.d":"{list}. Tạo phiếu nhập hàng (hoặc kiểm kê) để tồn đúng lại.",
+      "alert.noCost.t":"{n} mã đang bán nhưng chưa có giá vốn","alert.noCost.d":"{list}. Vào Kho → Adjust để điền giá vốn, hoặc nhận phiếu nhập hàng để tự cập nhật.",
+      "alert.lowStock.t":"{n} mã còn dưới 10 ngày bán","alert.lowStock.d":"{list}",
+      "alert.deadStock.t":"{amount} vốn nằm trong {n} mã không bán 60 ngày","alert.deadStock.d":"{list}",
+      "alert.stuckPacking.t":"{n} đơn chờ đóng quá 2 ngày","alert.stuckPacking.d":"{list}",
+      "alert.returnsWaiting.t":"{n} đơn hoàn chưa nhập lại kho sau 14 ngày","alert.returnsWaiting.d":"{list}. Kiểm tra với đơn vị vận chuyển.",
+      "alert.poWaitingReply.t":"{n} đơn đặt hàng đối tác chờ phản hồi quá 2 ngày","alert.poWaitingReply.d":"{list}",
+      "alert.problemOrders.t":"{n} đơn lỗi / hết hàng chưa xử lý","alert.problemOrders.d":"Mở lại hoặc huỷ dứt điểm ở tab Đóng hàng.",
+      "alert.shippingOld.t":"{n} đơn đang giao quá 10 ngày","alert.shippingOld.d":"Gọi nhắc khách hoặc đánh dấu hoàn.",
+      "alert.blockedCust.t":"{n} đơn đang chờ của khách hay huỷ / bị chặn","alert.blockedCust.d":"{list}. Gọi xác nhận trước khi gửi.",
+      "alert.poNotReceived.t":"{n} phiếu nhập chưa về sau 14 ngày","alert.poNotReceived.d":"{list}",
+      "alert.carrierOverdue.t":"{carrier}: {n} đơn khách đã nhận quá {days} ngày chưa thấy tiền về","alert.carrierOverdue.d":"{carrier} đang giữ {amount}. Kiểm tra trang người bán xem kỳ chuyển tiền, hoặc ghi lần tiền về ở tab Đối soát.",
+      "alert.futureDated.t":"{n} đơn có ngày sau hôm nay","alert.futureDated.d":"{list}. Mở đơn và sửa lại ngày để báo cáo tháng không bị lệch.",
+      "alert.noBarcode.t":"{n} mã đang bán chưa có mã vạch","alert.noBarcode.d":"{list}. Vào Kho để quét mã có sẵn hoặc tạo mã nội bộ.",
       "nav.liveEntry":"Chốt đơn live",
       "nav.orders":"Đơn hàng",
       "nav.customers":"Khách hàng",
@@ -1234,6 +1262,23 @@
     },
     en: {
       "nav.dashboard":"Dashboard",
+      "nav.alerts":"Alerts",
+      "alerts.title":"{n} items need attention","alerts.subtitle":"Recalculated whenever data changes. Click “Open” to jump to where it needs handling.",
+      "alerts.none":"No alerts right now.","alerts.open":"Open →","alerts.viewAll":"View all alerts →","alerts.todo":"Needs attention now",
+      "alert.negStock.t":"{n} SKU(s) have negative stock","alert.negStock.d":"{list}. Create a receiving PO (or a stocktake) to correct the count.",
+      "alert.noCost.t":"{n} SKU(s) are selling with no cost price set","alert.noCost.d":"{list}. Fill it in via Inventory → Adjust, or receive a PO to auto-update it.",
+      "alert.lowStock.t":"{n} SKU(s) have under 10 days of stock left","alert.lowStock.d":"{list}",
+      "alert.deadStock.t":"{amount} tied up in {n} SKU(s) unsold for 60 days","alert.deadStock.d":"{list}",
+      "alert.stuckPacking.t":"{n} order(s) waiting to be packed over 2 days","alert.stuckPacking.d":"{list}",
+      "alert.returnsWaiting.t":"{n} return(s) not yet restocked after 14 days","alert.returnsWaiting.d":"{list}. Check with the carrier.",
+      "alert.poWaitingReply.t":"{n} purchase order(s) awaiting partner reply over 2 days","alert.poWaitingReply.d":"{list}",
+      "alert.problemOrders.t":"{n} error / out-of-stock order(s) unresolved","alert.problemOrders.d":"Reopen or cancel them for good in the Fulfillment tab.",
+      "alert.shippingOld.t":"{n} order(s) shipping for over 10 days","alert.shippingOld.d":"Follow up with the customer or mark as returned.",
+      "alert.blockedCust.t":"{n} order(s) pending from a blocked / frequent-canceller customer","alert.blockedCust.d":"{list}. Call to confirm before shipping.",
+      "alert.poNotReceived.t":"{n} PO(s) not received after 14 days","alert.poNotReceived.d":"{list}",
+      "alert.carrierOverdue.t":"{carrier}: {n} order(s) delivered over {days} days ago with no payout yet","alert.carrierOverdue.d":"{carrier} is holding {amount}. Check the seller portal for the payout cycle, or log one in the Reconciliation tab.",
+      "alert.futureDated.t":"{n} order(s) dated after today","alert.futureDated.d":"{list}. Open and fix the date so monthly reports aren't skewed.",
+      "alert.noBarcode.t":"{n} selling SKU(s) have no barcode","alert.noBarcode.d":"{list}. Scan the item's own barcode in Inventory, or create an internal one.",
       "nav.liveEntry":"Live Entry",
       "nav.orders":"Orders",
       "nav.customers":"Customers",
@@ -1563,6 +1608,7 @@
     renderStatusChips();
     renderTable();
     if(state.activeTab==="dashboard") renderDashboard();
+    if(state.activeTab==="alerts") renderAlerts();
     if(state.activeTab==="live-entry") renderLiveEntry();
     if(state.activeTab==="customers") renderCustomers();
     if(state.activeTab==="inventory") renderInventory();
@@ -1574,7 +1620,7 @@
     if(state.activeTab==="reconciliation") renderReconciliation();
     if(state.activeTab==="channels") renderChannels();
     if(state.activeTab==="users") renderUsers();
-    renderMailBadge();
+    renderAlertsBadge();
   }
 
   var db = null, ordersCol = null, inventoryCol = null, logsCol = null, announcementsCol = null, messagesCol = null, staffCol = null, channelsCol = null, customersCol = null, purchaseOrdersCol = null, cashLedgerCol = null, reconSettingsCol = null, streamerHoursCol = null, streamerPayCol = null;
@@ -1985,7 +2031,7 @@
   /* ============================================================
      TAB SWITCHING
   ============================================================ */
-  var ALL_TABS = ["dashboard","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","reconciliation","channels","users"];
+  var ALL_TABS = ["dashboard","alerts","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","reconciliation","channels","users"];
 
   function switchTab(tab){
     if(myTabs().indexOf(tab)<0) tab = "orders";
@@ -2046,16 +2092,6 @@
         renderBanner();
       });
     });
-  }
-
-  function renderMailBadge(){
-    var badge = document.getElementById("mailTabBadge");
-    if(!badge || !state.user) return;
-    var unread = state.messages.filter(function(m){
-      return m.recipients.indexOf(state.user.id)>=0 && (m.read_by||[]).indexOf(state.user.id)<0;
-    }).length;
-    badge.hidden = !unread;
-    badge.textContent = unread;
   }
 
   /* ============================================================
@@ -5243,6 +5279,191 @@
       var color = "var("+TREND_COLOR_SLOTS[mi%TREND_COLOR_SLOTS.length]+")";
       return '<div class="trend-legend-item"><span class="dot" style="background:'+color+'"></span>'+escapeHtml(marketLabel(m))+' <span class="trend-legend-val num">'+display+'</span></div>';
     }).join("");
+  }
+
+  /* ============================================================
+     ALERTS ("Cảnh báo") — a single recomputed-on-the-fly list of
+     things that need attention, matching PNP's alerts()/vSug()/
+     sugH() design: a flat array of {lvl, title, detail, go} cards,
+     grouped nowhere, sorted nowhere — just whatever fires, in a
+     fixed rule order. Shown in full on the Cảnh báo tab and as a
+     top-5 "Việc cần làm ngay" card on the Dashboard.
+  ============================================================ */
+  function todayStr(){ return new Date().toISOString().slice(0,10); }
+  function addDaysStr(dateStr, n){
+    var d = new Date(String(dateStr).slice(0,10)+"T00:00:00");
+    d.setDate(d.getDate()+n);
+    return d.toISOString().slice(0,10);
+  }
+  function daysSince(dateStr){
+    if(!dateStr) return 0;
+    var d = new Date(String(dateStr).slice(0,10)+"T00:00:00");
+    return Math.round((Date.now()-d.getTime())/86400000);
+  }
+  function statusEnteredAt(o, status){
+    var hist = o.status_history||[];
+    for(var i=0;i<hist.length;i++){
+      if(hist[i][0]===status) return hist[i][1];
+    }
+    return o.order_date;
+  }
+  function canSeeFinanceAlerts(){ return myTabs().indexOf("finance")>=0; }
+
+  // 30-day sales velocity + last-sale date per inventory row, computed
+  // fresh from order items (QT has no precomputed p.s30/p.rev30/p.last
+  // the way PNP's derive() does, so this rebuilds the same shape here).
+  function inventoryVelocity(){
+    var cutoff = addDaysStr(todayStr(), -30);
+    var byId = {};
+    state.inventory.forEach(function(r){ byId[r.id] = {sold30:0, rev30:0, last:null}; });
+    state.orders.forEach(function(o){
+      if(CUST_LOST[o.status]) return;
+      (o.items||[]).forEach(function(it){
+        var row = orderItemInventory(it);
+        if(!row) return;
+        var v = byId[row.id];
+        if(o.order_date>=cutoff) { v.sold30 += it.qty; v.rev30 += it.qty*it.price; }
+        if(!v.last || o.order_date>v.last) v.last = o.order_date;
+      });
+    });
+    return byId;
+  }
+
+  function computeAlerts(){
+    var a = [];
+    var mine = myMarkets();
+    var myOrders = state.orders.filter(function(o){ return mine.indexOf(o.market)>=0; });
+
+    // 1. Negative stock
+    var neg = state.inventory.filter(function(r){ return (r.stock_on_hand-r.stock_reserved)<0; })
+      .sort(function(x,y){ return (x.stock_on_hand-x.stock_reserved)-(y.stock_on_hand-y.stock_reserved); });
+    if(neg.length) a.push({lvl:"high", key:"negStock", go:"inventory",
+      n:neg.length, list:neg.slice(0,4).map(function(r){ return r.product_code+" "+(r.stock_on_hand-r.stock_reserved); }).join(", ")});
+
+    var vel = inventoryVelocity();
+
+    // 2. Selling but no cost price
+    var noCost = state.inventory.filter(function(r){ return !(r.cost_price>0) && vel[r.id] && vel[r.id].rev30>0; });
+    if(noCost.length) a.push({lvl:"high", key:"noCost", go:"inventory",
+      n:noCost.length, list:noCost.slice(0,6).map(function(r){ return r.product_code; }).join(", ")});
+
+    // 3. Low stock (<10 days of sales left)
+    var low = state.inventory.filter(function(r){
+      var v = vel[r.id]; if(!v || v.sold30<=0) return false;
+      var avail = r.stock_on_hand-r.stock_reserved;
+      return avail>=0 && (avail/(v.sold30/30))<10;
+    });
+    if(low.length) a.push({lvl:"mid", go:"inventory", key:"lowStock",
+      n:low.length, list:low.slice(0,5).map(function(r){ var v=vel[r.id]; return r.product_code+": còn "+(r.stock_on_hand-r.stock_reserved)+", bán "+v.sold30+"/30 ngày"; }).join(" · ")});
+
+    // 4. Dead stock (unsold 60+ days, has stock + cost)
+    var dead = state.inventory.filter(function(r){
+      var v = vel[r.id];
+      return r.stock_on_hand>0 && r.cost_price>0 && (!v || !v.last || daysSince(v.last)>60);
+    }).sort(function(x,y){ return (y.stock_on_hand*y.cost_price)-(x.stock_on_hand*x.cost_price); });
+    if(dead.length){
+      var deadValue = dead.reduce(function(s,r){ return s+r.stock_on_hand*r.cost_price; },0);
+      a.push({lvl:"mid", go:"inventory", key:"deadStock", n:dead.length, amount:fmtMoney(deadValue),
+        list:dead.slice(0,4).map(function(r){ return r.product_code+" ("+fmtMoney(r.stock_on_hand*r.cost_price)+")"; }).join(", ")});
+    }
+
+    // 5. Orders stuck pending packing >2 days
+    var stuck = myOrders.filter(function(o){ return ["Checked","Ready_To_Ship"].indexOf(o.status)>=0 && daysSince(o.order_date)>=2; });
+    if(stuck.length) a.push({lvl:"high", go:"fulfillment", key:"stuckPacking",
+      n:stuck.length, list:stuck.slice(-3).map(function(o){ return o.order_code+" ("+fmtDate(o.order_date)+")"; }).join(", ")});
+
+    // 6. Returns not restocked after 14 days
+    var rw = myOrders.filter(function(o){ return o.status==="Return" && !o.restocked && daysSince(statusEnteredAt(o,"Return"))>14; });
+    if(rw.length) a.push({lvl:"mid", go:"returns", key:"returnsWaiting",
+      n:rw.length, list:rw.slice(0,4).map(function(o){ return o.order_code; }).join(", ")});
+
+    // 7. Purchase orders awaiting partner reply >2 days
+    var pw = state.purchaseOrders.filter(function(po){ return po.status==="Sent" && daysSince(po.order_date)>=2; });
+    if(pw.length) a.push({lvl:"mid", go:"purchase-orders", key:"poWaitingReply",
+      n:pw.length, list:pw.map(function(po){ return po.po_code; }).join(", ")});
+
+    // 8. Problem orders (Error / No_Stock) unresolved
+    var prob = myOrders.filter(function(o){ return ["Error","No_Stock"].indexOf(o.status)>=0; });
+    if(prob.length) a.push({lvl:"mid", go:"fulfillment", key:"problemOrders", n:prob.length});
+
+    // 9. Shipping >10 days
+    var shipOld = myOrders.filter(function(o){ return o.status==="Shipping" && daysSince(statusEnteredAt(o,"Shipping"))>10; });
+    if(shipOld.length) a.push({lvl:"mid", go:"fulfillment", key:"shippingOld", n:shipOld.length});
+
+    // 10. Orders pending for blocked / frequent-canceller customers
+    var custIdx = {}; buildCustomerIndex().forEach(function(c){ custIdx[c.key]=c; });
+    var blk = myOrders.filter(function(o){
+      if(["New","Checked","Ready_To_Ship"].indexOf(o.status)<0) return false;
+      var c = custIdx[customerKeyFor(o)];
+      return c && c.seg && (c.seg.indexOf("Blocked")>=0 || c.seg.indexOf("Frequent canceller")>=0);
+    });
+    if(blk.length) a.push({lvl:"high", go:"customers", key:"blockedCust",
+      n:blk.length, list:blk.slice(0,4).map(function(o){ return o.order_code+" "+o.customer_name; }).join(", ")});
+
+    // 11. Purchase orders not received after 14 days
+    var pnr = state.purchaseOrders.filter(function(po){ return ["Sent","Partially Received"].indexOf(po.status)>=0 && daysSince(po.order_date)>14; });
+    if(pnr.length) a.push({lvl:"mid", go:"purchase-orders", key:"poNotReceived",
+      n:pnr.length, list:pnr.slice(0,4).map(function(po){ return po.po_code+" · "+po.supplier; }).join(", ")});
+
+    // 12. Carrier payout overdue (finance-gated, same as PNP's canFin() gate)
+    if(canSeeFinanceAlerts() && typeof reconCalcForCarrier==="function"){
+      var rst = reconSettings();
+      CARRIERS.forEach(function(carrier){
+        var r = reconCalcForCarrier(carrier);
+        var late = r.pending.filter(function(x){ return daysBetweenDates(x.date, todayStr())>rst.days; });
+        if(late.length && r.balance>50){
+          a.push({lvl:"high", go:"reconciliation", key:"carrierOverdue",
+            n:late.length, carrier:carrier, days:rst.days, amount:fmtMoney(r.balance)});
+        }
+      });
+    }
+
+    // 13. Future-dated orders (likely a typo'd year)
+    var tomorrow = addDaysStr(todayStr(), 1);
+    var fut = myOrders.filter(function(o){ return o.order_date>tomorrow; });
+    if(fut.length) a.push({lvl:"mid", go:"orders", key:"futureDated",
+      n:fut.length, list:fut.slice(0,5).map(function(o){ return o.order_code+": "+fmtDate(o.order_date); }).join(", ")});
+
+    // 14. Selling SKUs with no barcode
+    var nobc = state.inventory.filter(function(r){ var v=vel[r.id]; return v && v.sold30>0 && !r.barcode; });
+    if(nobc.length) a.push({lvl:"mid", go:"inventory", key:"noBarcode",
+      n:nobc.length, list:nobc.slice(0,6).map(function(r){ return r.product_code; }).join(", ")});
+
+    return a.filter(function(x){ return myTabs().indexOf(x.go)>=0; });
+  }
+
+  function alertCardHtml(s){
+    var title = t("alert."+s.key+".t", s);
+    var detail = t("alert."+s.key+".d", s);
+    return '<div class="sug '+s.lvl+'"><i></i><div><h3>'+escapeHtml(title)+'</h3>'+
+      '<div class="sm" style="color:var(--text-muted)">'+escapeHtml(detail)+'</div>'+
+      '<p><a href="#" data-goto-tab="'+s.go+'" class="sm">'+t("alerts.open")+'</a></p></div></div>';
+  }
+
+  function wireAlertLinks(root){
+    root.querySelectorAll("[data-goto-tab]").forEach(function(a){
+      a.addEventListener("click", function(e){
+        e.preventDefault();
+        switchTab(a.getAttribute("data-goto-tab"));
+      });
+    });
+  }
+
+  function renderAlerts(){
+    var list = computeAlerts();
+    var panel = document.getElementById("panel-alerts");
+    panel.innerHTML =
+      '<div class="top"><div><h1>'+t("alerts.title",{n:list.length})+'</h1><p class="sm" style="color:var(--text-muted)">'+t("alerts.subtitle")+'</p></div></div>'+
+      '<div class="panel" style="padding:4px 18px">'+(list.map(alertCardHtml).join("")||'<p style="color:var(--text-muted);padding:12px 0">'+t("alerts.none")+'</p>')+'</div>';
+    wireAlertLinks(panel);
+  }
+
+  function renderAlertsBadge(){
+    var badge = document.getElementById("alertsTabBadge");
+    if(!badge || !state.user) return;
+    var highCount = computeAlerts().filter(function(x){ return x.lvl==="high"; }).length;
+    badge.hidden = !highCount;
+    badge.textContent = highCount;
   }
 
   function renderDashboard(){
