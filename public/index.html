@@ -208,6 +208,9 @@
   /* ============ STATS ============ */
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
   @media (max-width:880px){.stats{grid-template-columns:repeat(2,1fr);}}
+  .stats.stats-3{grid-template-columns:repeat(3,1fr);}
+  @media (max-width:880px){.stats.stats-3{grid-template-columns:repeat(2,1fr);}}
+  @media (max-width:560px){.stats.stats-3{grid-template-columns:1fr;}}
   .stat{
     background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-m);
     padding:16px 18px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow-sm);
@@ -637,6 +640,7 @@
     <button role="tab" data-tab="returns" aria-selected="false">Returns</button>
     <button role="tab" data-tab="streamers" aria-selected="false">Streamers</button>
     <button role="tab" data-tab="finance" aria-selected="false">Finance</button>
+    <button role="tab" data-tab="reconciliation" aria-selected="false">Reconciliation</button>
     <button role="tab" data-tab="announcements" aria-selected="false">Announcements</button>
     <button role="tab" data-tab="mailbox" aria-selected="false">Mailbox<span class="mail-badge" id="mailTabBadge" hidden></span></button>
     <button role="tab" data-tab="auditlog" aria-selected="false">Audit Log</button>
@@ -722,6 +726,9 @@
 
   <!-- ===== FINANCE TAB ===== -->
   <div class="tabpanel" id="panel-finance" hidden></div>
+
+  <!-- ===== RECONCILIATION TAB ===== -->
+  <div class="tabpanel" id="panel-reconciliation" hidden></div>
 
   <!-- ===== ANNOUNCEMENTS TAB ===== -->
   <div class="tabpanel" id="panel-announcements" hidden></div>
@@ -880,6 +887,21 @@
   </div>
 </div>
 
+<!-- ===== RECONCILIATION DEPOSIT DRAWER ===== -->
+<div class="drawer" id="reconDepositDrawer" aria-hidden="true">
+  <div class="drawer-head">
+    <h2>Record money in</h2>
+    <button class="drawer-close" id="closeReconDeposit" aria-label="Close">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" id="reconDepositBody"></div>
+  <div class="drawer-foot">
+    <button class="btn btn-ghost" id="cancelReconDeposit">Cancel</button>
+    <button class="btn btn-primary" id="submitReconDeposit">Record</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <!--
@@ -1011,8 +1033,8 @@
     return STAFF_SEED.map(function(u){ return Object.assign({}, u); });
   }
   var TAB_ACCESS = {
-    Admin:   ["dashboard","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","announcements","mailbox","auditlog","channels","users"],
-    Manager: ["dashboard","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","announcements","mailbox","auditlog"],
+    Admin:   ["dashboard","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","reconciliation","announcements","mailbox","auditlog","channels","users"],
+    Manager: ["dashboard","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","reconciliation","announcements","mailbox","auditlog"],
     CS:      ["live-entry","orders","customers","inventory","returns","streamers","announcements","mailbox"],
     Packing: ["orders","inventory","purchase-orders","fulfillment","returns","announcements","mailbox"]
   };
@@ -1068,7 +1090,9 @@
     poItems: [],
     poDetailId: null,
     cashLedger: [],
-    financeMonth: null
+    financeMonth: null,
+    reconCarrier: null,
+    reconSettings: null
   };
 
   /* ============================================================
@@ -1249,6 +1273,7 @@
     if(state.activeTab==="returns") renderReturns();
     if(state.activeTab==="streamers") renderStreamers();
     if(state.activeTab==="finance") renderFinance();
+    if(state.activeTab==="reconciliation") renderReconciliation();
     if(state.activeTab==="announcements") renderAnnouncements();
     if(state.activeTab==="mailbox") renderMailbox();
     if(state.activeTab==="auditlog") renderAuditLog();
@@ -1257,7 +1282,7 @@
     renderMailBadge();
   }
 
-  var db = null, ordersCol = null, inventoryCol = null, logsCol = null, announcementsCol = null, messagesCol = null, staffCol = null, channelsCol = null, customersCol = null, purchaseOrdersCol = null, cashLedgerCol = null;
+  var db = null, ordersCol = null, inventoryCol = null, logsCol = null, announcementsCol = null, messagesCol = null, staffCol = null, channelsCol = null, customersCol = null, purchaseOrdersCol = null, cashLedgerCol = null, reconSettingsCol = null;
 
   function logAction(type, note, orderCode){
     var entry = {type:type, note:note||"", order_code:orderCode||"", by:state.user?state.user.name:"—", at:new Date().toISOString()};
@@ -1287,6 +1312,7 @@
       customersCol = db.collection("customers");
       purchaseOrdersCol = db.collection("purchase_orders");
       cashLedgerCol = db.collection("cash_ledger");
+      reconSettingsCol = db.collection("recon_settings");
 
       dbUnsubscribers.push(staffCol.onSnapshot(function(snap){
         // Seeding (both the staff profiles and their real login credentials)
@@ -1382,6 +1408,13 @@
       }, function(err){
         console.warn("cash ledger snapshot error", err);
       }));
+      dbUnsubscribers.push(reconSettingsCol.onSnapshot(function(snap){
+        var list = snap.docs.map(function(d){ var v=d.data(); v.id=d.id; return v; });
+        state.reconSettings = list.find(function(d){ return d.id==="config"; }) || null;
+        renderAll();
+      }, function(err){
+        console.warn("recon settings snapshot error", err);
+      }));
     } else {
       state.staff = seedStaffFallback();
       state.orders = seedOrdersFallback();
@@ -1390,6 +1423,7 @@
       state.customers = [];
       state.purchaseOrders = [];
       state.cashLedger = [];
+      state.reconSettings = null;
       state.announcements = seedAnnouncementsFallback();
       state.messages = seedMessagesFallback();
       state.dbReady = false;
@@ -1426,6 +1460,7 @@
         await wipeCollection(customersCol);
         await wipeCollection(purchaseOrdersCol);
         await wipeCollection(cashLedgerCol);
+        await wipeCollection(reconSettingsCol);
         state._staffSeeding = true; // guard: prevent a false "account removed" signout
                                      // for the admin running this reset while staff is wiped
         await wipeCollection(staffCol);
@@ -1478,6 +1513,7 @@
         state.customers = [];
         state.purchaseOrders = [];
         state.cashLedger = [];
+        state.reconSettings = null;
         state.announcements = seedAnnouncementsFallback();
         state.messages = seedMessagesFallback();
         state.logs = [];
@@ -1634,7 +1670,7 @@
   /* ============================================================
      TAB SWITCHING
   ============================================================ */
-  var ALL_TABS = ["dashboard","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","announcements","mailbox","auditlog","channels","users"];
+  var ALL_TABS = ["dashboard","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","reconciliation","announcements","mailbox","auditlog","channels","users"];
 
   function switchTab(tab){
     if(myTabs().indexOf(tab)<0) tab = "orders";
@@ -1982,7 +2018,7 @@
   /* ============================================================
      DETAIL DRAWER
   ============================================================ */
-  var scrimEl, detailDrawer, createDrawer, stockDrawer, packDrawer, addProductDrawer, userDrawer, customerDrawer, poCreateDrawer, poDetailDrawer, financeEntryDrawer;
+  var scrimEl, detailDrawer, createDrawer, stockDrawer, packDrawer, addProductDrawer, userDrawer, customerDrawer, poCreateDrawer, poDetailDrawer, financeEntryDrawer, reconDepositDrawer;
 
   function openDrawer(which){
     scrimEl.classList.add("open");
@@ -1991,7 +2027,7 @@
   }
   function closeDrawers(){
     scrimEl.classList.remove("open");
-    [detailDrawer, createDrawer, stockDrawer, packDrawer, addProductDrawer, userDrawer, customerDrawer, poCreateDrawer, poDetailDrawer, financeEntryDrawer].forEach(function(d){ d.classList.remove("open"); d.setAttribute("aria-hidden","true"); });
+    [detailDrawer, createDrawer, stockDrawer, packDrawer, addProductDrawer, userDrawer, customerDrawer, poCreateDrawer, poDetailDrawer, financeEntryDrawer, reconDepositDrawer].forEach(function(d){ d.classList.remove("open"); d.setAttribute("aria-hidden","true"); });
   }
 
   function openDetail(id){
@@ -3857,6 +3893,284 @@
     renderAll();
   }
 
+
+  /* ============================================================
+     RECONCILIATION TAB (carrier-held cash: how much each carrier
+     is currently holding from "Received" orders, vs. how much has
+     actually been paid out — payouts are cash-ledger entries, so
+     this tab reads/writes the very same cash_ledger collection
+     the Finance tab uses, tagged by the matching "<Carrier> payout"
+     category)
+  ============================================================ */
+  var RECON_CARRIER_CATEGORY = { "7-Eleven": "7-Eleven payout", "FamilyMart": "FamilyMart payout", "T-Cat": "T-Cat payout" };
+  var RECON_DEFAULTS = { start: "2026-12-01", days: 14, opening: {}, fees: {} };
+
+  function canManageRecon(){ return !!(state.user && (state.user.role==="Admin" || state.user.role==="Manager")); }
+
+  function reconSettings(){
+    var saved = (state.reconSettings && state.reconSettings.value) || {};
+    var fees = {};
+    CARRIERS.forEach(function(c){ fees[c] = Object.assign({ per:0, pct:0, base:"total" }, (saved.fees||{})[c]); });
+    var opening = {};
+    CARRIERS.forEach(function(c){ opening[c] = (saved.opening||{})[c] || 0; });
+    return {
+      start: saved.start || RECON_DEFAULTS.start,
+      days: saved.days!=null ? saved.days : RECON_DEFAULTS.days,
+      opening: opening,
+      fees: fees
+    };
+  }
+  function daysBetweenDates(d1, d2){
+    var a = new Date(d1+"T00:00:00"), b = new Date(d2+"T00:00:00");
+    return Math.round((b-a)/86400000);
+  }
+  function receivedDate(o){
+    var hist = o.status_history || [];
+    for(var i=0;i<hist.length;i++){
+      if(hist[i][0]==="Received") return hist[i][1].slice(0,10);
+    }
+    return (o.order_date||"").slice(0,10);
+  }
+  function reconNetAmount(o, fee){
+    var base = fee.base==="subtotal" ? orderSubtotal(o) : computeTotal(o);
+    var net = base - (fee.per||0) - base*(fee.pct||0)/100;
+    return Math.round(net*100)/100;
+  }
+  function reconDepositsFor(carrier, start){
+    var cat = RECON_CARRIER_CATEGORY[carrier];
+    return state.cashLedger.filter(function(c){ return c.type==="in" && c.category===cat && (c.date||"")>=start; })
+      .map(function(c){ return { date: c.date, amount: c.amount||0, note: c.note||"", id: c.id }; })
+      .sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:0; });
+  }
+  function reconCalcForCarrier(carrier){
+    var st = reconSettings();
+    var fee = st.fees[carrier];
+    var start = st.start;
+    var today = new Date().toISOString().slice(0,10);
+
+    var deliveries = state.orders.filter(function(o){
+      return o.status==="Received" && (o.carrier||"")===carrier;
+    }).map(function(o){
+      return { order: o, date: receivedDate(o), amount: reconNetAmount(o, fee) };
+    }).filter(function(x){ return x.date>=start && x.date<=today; })
+      .sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:(a.order.order_code||"").localeCompare(b.order.order_code||"", undefined, {numeric:true}); });
+
+    var deposits = reconDepositsFor(carrier, start);
+
+    var open = st.opening[carrier]||0;
+    var sumDel = deliveries.reduce(function(s,x){ return s+x.amount; }, 0);
+    var sumDep = deposits.reduce(function(s,x){ return s+x.amount; }, 0);
+    var balance = open + sumDel - sumDep;
+
+    // Greedy FIFO allocation: oldest deliveries get "paid" first out of the
+    // deposits received so far. This is an estimate for display purposes
+    // only — no per-order "paid" flag is stored anywhere.
+    var pay = sumDep - open;
+    var pending = [];
+    deliveries.forEach(function(x){
+      if(pay >= x.amount - 0.5){ pay -= x.amount; }
+      else { pending.push(Object.assign({}, x, { partial: pay>0?pay:0 })); pay = 0; }
+    });
+    var oldestDays = pending.length ? daysBetweenDates(pending[0].date, today) : 0;
+
+    var months = {};
+    deliveries.forEach(function(x){ months[x.date.slice(0,7)] = true; });
+    deposits.forEach(function(x){ months[x.date.slice(0,7)] = true; });
+    var monthKeys = Object.keys(months).sort();
+    var running = open;
+    var monthRows = monthKeys.map(function(m){
+      var dv = deliveries.filter(function(x){ return x.date.slice(0,7)===m; });
+      var dp = deposits.filter(function(x){ return x.date.slice(0,7)===m; });
+      var dvSum = dv.reduce(function(s,x){ return s+x.amount; }, 0);
+      var dpSum = dp.reduce(function(s,x){ return s+x.amount; }, 0);
+      running += dvSum - dpSum;
+      return { m: m, n: dv.length, owed: dvSum, paid: dpSum, running: running };
+    });
+
+    return {
+      carrier: carrier, fee: fee, deliveries: deliveries, deposits: deposits,
+      open: open, sumDel: sumDel, sumDep: sumDep, balance: balance,
+      pending: pending, oldestDays: oldestDays, monthRows: monthRows,
+      lastDeposit: deposits.length ? deposits[deposits.length-1] : null
+    };
+  }
+
+  function renderReconciliation(){
+    var panel = document.getElementById("panel-reconciliation");
+    if(!panel) return;
+
+    var st = reconSettings();
+    var all = CARRIERS.map(reconCalcForCarrier);
+    if(!state.reconCarrier || CARRIERS.indexOf(state.reconCarrier)<0) state.reconCarrier = CARRIERS[0];
+    var R = all.find(function(r){ return r.carrier===state.reconCarrier; }) || all[0];
+    var totalHeld = all.reduce(function(s,r){ return s + Math.max(0, r.balance); }, 0);
+
+    var cardsHtml = all.map(function(r){
+      var selected = r.carrier===state.reconCarrier;
+      var warn = r.balance < -50;
+      var statusLine = warn
+        ? "Payouts exceed receipts by "+fmtMoney(-r.balance)
+        : (r.pending.length ? r.pending.length+" order(s) awaiting payout \u00b7 oldest "+r.oldestDays+" day(s)" : "Fully paid out");
+      return '<button type="button" class="stat'+(warn?' attn':'')+'" data-recon-select="'+escapeHtml(r.carrier)+'" style="text-align:left;cursor:pointer;font:inherit;'+(selected?'border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;':'')+'">'+
+        '<div class="label">'+escapeHtml(r.carrier)+' holds</div>'+
+        '<div class="value num">'+fmtMoney(Math.max(0,r.balance))+'</div>'+
+        '<div class="sub">'+escapeHtml(statusLine)+'</div>'+
+        (r.lastDeposit ? '<div class="sub">Last payout '+fmtDate(r.lastDeposit.date)+': '+fmtMoney(r.lastDeposit.amount)+'</div>' : '<div class="sub">No payouts recorded yet</div>')+
+        '</button>';
+    }).join("");
+
+    var monthRowsHtml = R.monthRows.map(function(x){
+      return '<tr><td>'+financeMonthLabel(x.m)+'</td><td class="num">'+x.n+'</td><td class="num">'+fmtMoney(x.owed)+'</td><td class="num">'+fmtMoney(x.paid)+'</td><td class="num'+(x.running<-50?'':'')+'" style="'+(x.running<-50?'color:var(--critical)':'')+'"><b>'+fmtMoney(x.running)+'</b></td></tr>';
+    }).join("");
+
+    var depositsHtml = R.deposits.slice().reverse().map(function(x){
+      return '<tr><td class="num">'+fmtDate(x.date)+'</td><td class="sub">'+escapeHtml(x.note||"")+'</td><td class="num"><b>'+fmtMoney(x.amount)+'</b></td></tr>';
+    }).join("");
+
+    var pendingHtml = R.pending.slice(0,200).map(function(x){
+      var d = daysBetweenDates(x.date, new Date().toISOString().slice(0,10));
+      var overdue = d > st.days;
+      return '<tr>'+
+        '<td><b>'+escapeHtml(x.order.order_code)+'</b> <span class="sub">'+(MARKET_BY_KEY[x.order.market]?MARKET_BY_KEY[x.order.market].name:x.order.market)+'</span></td>'+
+        '<td class="num">'+fmtDate(x.date)+'</td>'+
+        '<td class="num">'+fmtMoney(x.amount)+(x.partial?' <span class="sub">(part '+fmtMoney(x.partial)+')</span>':'')+'</td>'+
+        '<td class="num" style="'+(overdue?'color:var(--critical)':'')+'">'+d+'</td>'+
+      '</tr>';
+    }).join("");
+
+    var feeRowsHtml = CARRIERS.map(function(c, i){
+      var f = st.fees[c];
+      return '<tr><td><b>'+escapeHtml(c)+'</b></td>'+
+        '<td><input type="number" step="any" id="rc_open_'+i+'" value="'+(st.opening[c]||0)+'" style="width:110px"></td>'+
+        '<td><input type="number" step="any" id="rc_per_'+i+'" value="'+(f.per||0)+'" style="width:90px"></td>'+
+        '<td><input type="number" step="any" id="rc_pct_'+i+'" value="'+(f.pct||0)+'" style="width:80px"></td>'+
+        '<td><select id="rc_base_'+i+'"><option value="total"'+(f.base!=="subtotal"?" selected":"")+'>Goods + shipping</option><option value="subtotal"'+(f.base==="subtotal"?" selected":"")+'>Goods only</option></select></td>'+
+      '</tr>';
+    }).join("");
+
+    panel.innerHTML =
+      '<div class="toolbar">'+
+        '<div><h3 style="margin:0">Reconciliation \u2014 carriers hold '+fmtMoney(Math.max(0,totalHeld))+'</h3><span class="sub">Held = received orders (after fees) minus payouts recorded, from '+fmtDate(st.start)+'.</span></div>'+
+        '<div style="flex:1 1 auto"></div>'+
+        (canManageRecon() ? '<button type="button" class="btn btn-primary btn-sm" id="btnReconDeposit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Record money in</button>' : '')+
+      '</div>'+
+      '<div class="stats stats-3">'+cardsHtml+'</div>'+
+      '<div class="panel" style="margin-top:14px"><div class="panel-head"><h3>'+escapeHtml(R.carrier)+' by month</h3></div>'+
+        '<div class="table-scroll"><table><thead><tr><th>Month</th><th class="num">Orders received</th><th class="num">Owed (after fees)</th><th class="num">Paid out</th><th class="num">Running balance</th></tr></thead>'+
+        '<tbody>'+(monthRowsHtml||'<tr><td colspan="5" class="sub">No data from the reconciliation start date yet.</td></tr>')+'</tbody></table></div>'+
+        '<h4 style="margin:16px 0 8px">Payouts recorded</h4>'+
+        '<div class="table-scroll"><table><thead><tr><th>Date</th><th>Note</th><th class="num">Amount</th></tr></thead>'+
+        '<tbody>'+(depositsHtml||'<tr><td colspan="3" class="sub">No payouts recorded yet \u2014 click "Record money in" whenever the account receives a transfer.</td></tr>')+'</tbody></table></div>'+
+      '</div>'+
+      '<div class="panel" style="margin-top:14px"><div class="panel-head"><h3>'+escapeHtml(R.carrier)+': orders awaiting payout ('+R.pending.length+')</h3><span class="sub">Estimate: payouts are matched to the oldest received orders first. Over '+st.days+' day(s) here is a sign the payout is late or short.</span></div>'+
+        '<div class="table-scroll"><table><thead><tr><th>Order</th><th class="num">Received</th><th class="num">Owed</th><th class="num">Days</th></tr></thead>'+
+        '<tbody>'+(pendingHtml||'<tr><td colspan="4" class="sub">No orders currently awaiting payout.</td></tr>')+'</tbody></table></div>'+
+        (R.balance<-50 ? '<p class="sub" style="color:var(--critical);margin-top:10px">Payouts recorded are higher than the total of received orders \u2014 double check that every delivered order is marked Received, that the fee settings below are correct, and that the opening balance is right.</p>' : '')+
+      '</div>'+
+      (canManageRecon() ?
+        '<details class="panel" style="margin-top:14px"><summary style="cursor:pointer;padding:14px 18px;font-weight:700">Reconciliation settings \u2014 start date, opening balance, fees per carrier</summary>'+
+        '<div style="padding:0 18px 18px 18px">'+
+          '<div class="row2" style="margin-top:10px">'+
+            '<div class="field"><label>Reconcile from</label><input type="date" id="rc_start" value="'+escapeHtml(st.start)+'"></div>'+
+            '<div class="field"><label>Flag as overdue after (days)</label><input type="number" min="1" id="rc_days" value="'+st.days+'"></div>'+
+          '</div>'+
+          '<div class="table-scroll" style="margin-top:10px"><table><thead><tr><th>Carrier</th><th>Opening balance (already held at start)</th><th>Fee per order (NT$)</th><th>Fee %</th><th>Fee charged on</th></tr></thead>'+
+          '<tbody>'+feeRowsHtml+'</tbody></table></div>'+
+          '<p class="sub" style="margin-top:10px">Tip: set the start date to when every order is already in the system. Opening balance is whatever '+escapeHtml(CARRIERS.join("/"))+' was already holding and not yet paid out as of that date \u2014 check each carrier\u2019s own seller portal. Leave fees at 0 and adjust later if the running balance drifts.</p>'+
+          '<div style="margin-top:10px"><button type="button" class="btn btn-primary btn-sm" id="btnReconSaveSettings">Save settings</button></div>'+
+        '</div></details>' : '');
+
+    panel.querySelectorAll("[data-recon-select]").forEach(function(btn){
+      btn.addEventListener("click", function(){ state.reconCarrier = btn.getAttribute("data-recon-select"); renderReconciliation(); });
+    });
+    var depBtn = document.getElementById("btnReconDeposit");
+    if(depBtn) depBtn.addEventListener("click", openReconDepositForm);
+    var saveBtn = document.getElementById("btnReconSaveSettings");
+    if(saveBtn) saveBtn.addEventListener("click", submitReconSettings);
+  }
+
+  function openReconDepositForm(){
+    if(!canManageRecon()) return;
+    paintReconDepositForm();
+    openDrawer(reconDepositDrawer);
+  }
+  function paintReconDepositForm(){
+    var body = document.getElementById("reconDepositBody");
+    if(!body) return;
+    var carrier = state.reconCarrier || CARRIERS[0];
+    body.innerHTML =
+      '<div class="field"><label>Carrier</label><select id="rd_carrier">'+CARRIERS.map(function(c){ return '<option value="'+escapeHtml(c)+'"'+(c===carrier?" selected":"")+'>'+escapeHtml(c)+'</option>'; }).join("")+'</select></div>'+
+      '<div class="field"><label>Date received</label><input id="rd_date" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div>'+
+      '<div class="field"><label>Amount (NT$)</label><input id="rd_amount" type="number" min="0" step="0.01" placeholder="0"></div>'+
+      '<div class="field"><label>Note (optional)</label><input id="rd_note" type="text" placeholder="e.g. 7-Eleven transfer, 15\u201321 Dec"></div>'+
+      '<p class="sub">This is recorded in the Finance ledger as income, category "'+escapeHtml(RECON_CARRIER_CATEGORY[carrier])+'".</p>';
+  }
+  async function submitReconDeposit(){
+    var carrierEl = document.getElementById("rd_carrier");
+    var dateEl = document.getElementById("rd_date");
+    var amountEl = document.getElementById("rd_amount");
+    var noteEl = document.getElementById("rd_note");
+    if(!dateEl.value){ toast("Pick a date"); return; }
+    var amount = parseFloat(amountEl.value);
+    if(!amount || amount<=0){ toast("Enter an amount greater than 0"); return; }
+
+    var carrier = carrierEl.value;
+    var entry = {
+      date: dateEl.value,
+      type: "in",
+      category: RECON_CARRIER_CATEGORY[carrier],
+      person: "",
+      note: (noteEl.value||"").trim(),
+      amount: Math.round(amount*100)/100,
+      created_by: state.user ? state.user.name : "\u2014",
+      created_at: new Date().toISOString()
+    };
+
+    if(db && cashLedgerCol){
+      try{
+        var ref = await cashLedgerCol.add(entry);
+        if(!state.cashLedger.some(function(c){ return c.id===ref.id; })) state.cashLedger.push(Object.assign({id:ref.id}, entry));
+      }catch(e){ console.warn("recon deposit add failed", e); toast("Could not save \u2014 please try again"); return; }
+    } else {
+      entry.id = uid();
+      state.cashLedger.push(entry);
+    }
+    logAction("CarrierPayoutRecorded", fmtMoney(amount)+" from "+carrier);
+    state.reconCarrier = carrier;
+    closeDrawers();
+    toast("Payout recorded");
+    renderAll();
+  }
+  async function submitReconSettings(){
+    if(!canManageRecon()) return;
+    var startEl = document.getElementById("rc_start");
+    var daysEl = document.getElementById("rc_days");
+    var opening = {}, fees = {};
+    CARRIERS.forEach(function(c, i){
+      var openEl = document.getElementById("rc_open_"+i);
+      var perEl = document.getElementById("rc_per_"+i);
+      var pctEl = document.getElementById("rc_pct_"+i);
+      var baseEl = document.getElementById("rc_base_"+i);
+      opening[c] = parseFloat(openEl.value)||0;
+      fees[c] = { per: parseFloat(perEl.value)||0, pct: parseFloat(pctEl.value)||0, base: baseEl.value };
+    });
+    var value = {
+      start: startEl.value || RECON_DEFAULTS.start,
+      days: parseInt(daysEl.value,10) || RECON_DEFAULTS.days,
+      opening: opening,
+      fees: fees
+    };
+    var doc = { value: value, updated_by: state.user?state.user.name:"\u2014", updated_at: new Date().toISOString() };
+
+    if(db && reconSettingsCol){
+      try{ await reconSettingsCol.doc("config").set(doc); }catch(e){ console.warn("recon settings save failed", e); toast("Could not save \u2014 please try again"); return; }
+    }
+    state.reconSettings = Object.assign({id:"config"}, doc);
+    logAction("ReconSettingsUpdated", "");
+    toast("Reconciliation settings saved");
+    renderAll();
+  }
+
   /* ============================================================
      INVENTORY TAB
   ============================================================ */
@@ -5378,6 +5692,7 @@
     poCreateDrawer = document.getElementById("poCreateDrawer");
     poDetailDrawer = document.getElementById("poDetailDrawer");
     financeEntryDrawer = document.getElementById("financeEntryDrawer");
+    reconDepositDrawer = document.getElementById("reconDepositDrawer");
 
     try{
       var saved = JSON.parse(localStorage.getItem("qt_order_desk_dismissed")||"[]");
@@ -5457,6 +5772,9 @@
     document.getElementById("closeFinanceEntry").addEventListener("click", closeDrawers);
     document.getElementById("cancelFinanceEntry").addEventListener("click", closeDrawers);
     document.getElementById("submitFinanceEntry").addEventListener("click", submitFinanceEntry);
+    document.getElementById("closeReconDeposit").addEventListener("click", closeDrawers);
+    document.getElementById("cancelReconDeposit").addEventListener("click", closeDrawers);
+    document.getElementById("submitReconDeposit").addEventListener("click", submitReconDeposit);
     scrimEl.addEventListener("click", closeDrawers);
     document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeDrawers(); });
 
