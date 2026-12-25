@@ -630,6 +630,7 @@
     <button role="tab" data-tab="dashboard" aria-selected="false">Dashboard</button>
     <button role="tab" data-tab="live-entry" aria-selected="false">Live Entry</button>
     <button role="tab" data-tab="orders" aria-selected="true">Orders</button>
+    <button role="tab" data-tab="customers" aria-selected="false">Customers</button>
     <button role="tab" data-tab="inventory" aria-selected="false">Inventory</button>
     <button role="tab" data-tab="fulfillment" aria-selected="false">Fulfillment</button>
     <button role="tab" data-tab="returns" aria-selected="false">Returns</button>
@@ -698,6 +699,9 @@
       </div>
     </div>
   </div>
+
+  <!-- ===== CUSTOMERS TAB ===== -->
+  <div class="tabpanel" id="panel-customers" hidden></div>
 
   <!-- ===== INVENTORY TAB ===== -->
   <div class="tabpanel" id="panel-inventory" hidden></div>
@@ -814,6 +818,17 @@
     <button class="btn btn-ghost" id="cancelUser">Cancel</button>
     <button class="btn btn-primary" id="submitUser">Add user</button>
   </div>
+</div>
+
+<!-- ===== CUSTOMER DRAWER ===== -->
+<div class="drawer" id="customerDrawer" aria-hidden="true">
+  <div class="drawer-head">
+    <h2>Customer</h2>
+    <button class="drawer-close" id="closeCustomer" aria-label="Close">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" id="customerBody"></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -947,9 +962,9 @@
     return STAFF_SEED.map(function(u){ return Object.assign({}, u); });
   }
   var TAB_ACCESS = {
-    Admin:   ["dashboard","live-entry","orders","inventory","fulfillment","returns","streamers","announcements","mailbox","auditlog","channels","users"],
-    Manager: ["dashboard","live-entry","orders","inventory","fulfillment","returns","streamers","announcements","mailbox","auditlog"],
-    CS:      ["live-entry","orders","inventory","returns","streamers","announcements","mailbox"],
+    Admin:   ["dashboard","live-entry","orders","customers","inventory","fulfillment","returns","streamers","announcements","mailbox","auditlog","channels","users"],
+    Manager: ["dashboard","live-entry","orders","customers","inventory","fulfillment","returns","streamers","announcements","mailbox","auditlog"],
+    CS:      ["live-entry","orders","customers","inventory","returns","streamers","announcements","mailbox"],
     Packing: ["orders","inventory","fulfillment","returns","announcements","mailbox"]
   };
   function myTabs(){ return state.user ? (TAB_ACCESS[state.user.role]||["orders"]) : ["orders"]; }
@@ -974,6 +989,7 @@
     orders: [],
     inventory: [],
     channels: [],
+    customers: [],
     announcements: [],
     messages: [],
     logs: [],
@@ -1172,6 +1188,7 @@
     renderTable();
     if(state.activeTab==="dashboard") renderDashboard();
     if(state.activeTab==="live-entry") renderLiveEntry();
+    if(state.activeTab==="customers") renderCustomers();
     if(state.activeTab==="inventory") renderInventory();
     if(state.activeTab==="fulfillment") renderFulfillment();
     if(state.activeTab==="returns") renderReturns();
@@ -1184,7 +1201,7 @@
     renderMailBadge();
   }
 
-  var db = null, ordersCol = null, inventoryCol = null, logsCol = null, announcementsCol = null, messagesCol = null, staffCol = null, channelsCol = null;
+  var db = null, ordersCol = null, inventoryCol = null, logsCol = null, announcementsCol = null, messagesCol = null, staffCol = null, channelsCol = null, customersCol = null;
 
   function logAction(type, note, orderCode){
     var entry = {type:type, note:note||"", order_code:orderCode||"", by:state.user?state.user.name:"—", at:new Date().toISOString()};
@@ -1211,6 +1228,7 @@
       messagesCol = db.collection("messages");
       staffCol = db.collection("staff");
       channelsCol = db.collection("channels");
+      customersCol = db.collection("customers");
 
       dbUnsubscribers.push(staffCol.onSnapshot(function(snap){
         // Seeding (both the staff profiles and their real login credentials)
@@ -1288,11 +1306,18 @@
         console.warn("channels snapshot error", err);
         if(!state.channels.length){ state.channels = seedChannelsFallback(); renderAll(); }
       }));
+      dbUnsubscribers.push(customersCol.onSnapshot(function(snap){
+        state.customers = snap.docs.map(function(d){ var v=d.data(); v.id=d.id; return v; });
+        renderAll();
+      }, function(err){
+        console.warn("customers snapshot error", err);
+      }));
     } else {
       state.staff = seedStaffFallback();
       state.orders = seedOrdersFallback();
       state.inventory = seedInventoryFallback();
       state.channels = seedChannelsFallback();
+      state.customers = [];
       state.announcements = seedAnnouncementsFallback();
       state.messages = seedMessagesFallback();
       state.dbReady = false;
@@ -1326,6 +1351,7 @@
         await wipeCollection(announcementsCol);
         await wipeCollection(messagesCol);
         await wipeCollection(channelsCol);
+        await wipeCollection(customersCol);
         state._staffSeeding = true; // guard: prevent a false "account removed" signout
                                      // for the admin running this reset while staff is wiped
         await wipeCollection(staffCol);
@@ -1375,6 +1401,7 @@
         state.orders = seedOrdersFallback();
         state.inventory = seedInventoryFallback();
         state.channels = seedChannelsFallback();
+        state.customers = [];
         state.announcements = seedAnnouncementsFallback();
         state.messages = seedMessagesFallback();
         state.logs = [];
@@ -1531,7 +1558,7 @@
   /* ============================================================
      TAB SWITCHING
   ============================================================ */
-  var ALL_TABS = ["dashboard","live-entry","orders","inventory","fulfillment","returns","streamers","announcements","mailbox","auditlog","channels","users"];
+  var ALL_TABS = ["dashboard","live-entry","orders","customers","inventory","fulfillment","returns","streamers","announcements","mailbox","auditlog","channels","users"];
 
   function switchTab(tab){
     if(myTabs().indexOf(tab)<0) tab = "orders";
@@ -1879,7 +1906,7 @@
   /* ============================================================
      DETAIL DRAWER
   ============================================================ */
-  var scrimEl, detailDrawer, createDrawer, stockDrawer, packDrawer, addProductDrawer, userDrawer;
+  var scrimEl, detailDrawer, createDrawer, stockDrawer, packDrawer, addProductDrawer, userDrawer, customerDrawer;
 
   function openDrawer(which){
     scrimEl.classList.add("open");
@@ -1888,7 +1915,7 @@
   }
   function closeDrawers(){
     scrimEl.classList.remove("open");
-    [detailDrawer, createDrawer, stockDrawer, packDrawer, addProductDrawer, userDrawer].forEach(function(d){ d.classList.remove("open"); d.setAttribute("aria-hidden","true"); });
+    [detailDrawer, createDrawer, stockDrawer, packDrawer, addProductDrawer, userDrawer, customerDrawer].forEach(function(d){ d.classList.remove("open"); d.setAttribute("aria-hidden","true"); });
   }
 
   function openDetail(id){
@@ -2638,6 +2665,7 @@
             '<div class="field"><label>Customer name / handle</label><input id="le_customer" type="text" placeholder="e.g. Nguyen Thi Lan" autocomplete="off"></div>' +
             '<div class="field"><label>Phone (preferred match key)</label><input id="le_phone" type="text" placeholder="09xx xxx xxx" autocomplete="off" inputmode="tel"></div>' +
           '</div>' +
+          '<div id="le_custWarning"></div>' +
           '<div class="field"><label>Address (optional — can fill in later)</label><input id="le_address" type="text" placeholder="Street, district, city" autocomplete="off"></div>' +
           '<div class="row2">' +
             '<div class="field"><label>Product (type to search or scan barcode)</label><input id="le_product" type="text" list="liveProductList" autocomplete="off" placeholder="e.g. Bonita Top, or scan barcode"></div>' +
@@ -2674,6 +2702,9 @@
 
     document.getElementById("le_product").addEventListener("change", resolveAndFillProduct);
     document.getElementById("le_product").addEventListener("blur", resolveAndFillProduct);
+    document.getElementById("le_phone").addEventListener("blur", checkLiveCustomerWarning);
+    document.getElementById("le_customer").addEventListener("blur", checkLiveCustomerWarning);
+    checkLiveCustomerWarning();
 
     ["le_customer","le_phone","le_address","le_product","le_variant","le_qty","le_price"].forEach(function(id){
       document.getElementById(id).addEventListener("keydown", function(e){
@@ -2687,6 +2718,7 @@
       document.getElementById("le_phone").value = "";
       document.getElementById("le_address").value = "";
       document.getElementById("le_customer").focus();
+      checkLiveCustomerWarning();
     });
 
     setTimeout(function(){ var c=document.getElementById("le_customer"); if(c) c.focus(); }, 30);
@@ -2768,6 +2800,7 @@
     priceEl.value = "";
     renderLiveStatsRow();
     renderLiveSessionTable();
+    checkLiveCustomerWarning();
     prodEl.focus();
   }
 
@@ -2795,6 +2828,283 @@
       var tableEl = document.getElementById("liveSessionTablePanel");
       if(statsEl) statsEl.innerHTML = "";
       if(tableEl) tableEl.innerHTML = "";
+    }
+  }
+
+
+  /* ============================================================
+     CUSTOMERS TAB — segmentation + order history
+     (Phase 2 of the PNP-inspired module upgrade. Customers are derived
+     client-side from state.orders, grouped by phone — falling back to
+     name when no phone is on file — rather than stored as their own
+     records, so there is nothing to keep in sync with orders. The only
+     new collection, `customers`, holds manual overrides only: the
+     "Blocked" flag and a free-text note. Loyalty tiers, vouchers and
+     gifting from the PNP reference were intentionally left out of this
+     phase — they assume orders automatically deduct stock, which this
+     app's inventory model doesn't do (stock only changes via the
+     Adjust/Pack & Ship flows), so porting them faithfully would need
+     an inventory redesign first.)
+  ============================================================ */
+  var custSearch = "";
+  var custSegFilter = "";
+  var custOpenKey = null;
+
+  var CUST_LOST = {Cancel:1, Return:1, Stop:1, No_Stock:1, Error:1}; // excluded from revenue/valid-order counts
+  var CUST_BOOM = {Cancel:1, Return:1, Stop:1};                      // counts toward "frequent canceller"
+
+  function normalizePhoneDigits(phone){
+    var d = String(phone||"").replace(/\D/g,"");
+    return d.length>=7 ? d : "";
+  }
+
+  function customerKeyFor(o){
+    var phone = normalizePhoneDigits(o.phone);
+    if(phone) return "phone:"+phone;
+    var name = String(o.customer_name||"").trim().toLowerCase();
+    return name ? "name:"+name : null;
+  }
+
+  function customerDocId(key){
+    return key.replace(/[^a-zA-Z0-9_]/g, "_").slice(0,200);
+  }
+
+  function customerOverride(key){
+    return state.customers.find(function(c){ return c.key===key; }) || null;
+  }
+
+  function buildCustomerIndex(){
+    var mine = myMarkets();
+    var map = {};
+    state.orders.forEach(function(o){
+      if(mine.indexOf(o.market)<0) return;
+      var key = customerKeyFor(o);
+      if(!key) return;
+      var c = map[key];
+      if(!c){
+        c = {key:key, name:"", phone:"", markets:{}, n:0, nValid:0, nLost:0, revenue:0, first:o.order_date, last:o.order_date, orders:[]};
+        map[key] = c;
+      }
+      c.n++;
+      c.orders.push(o);
+      c.markets[o.market] = true;
+      if(!c.name && o.customer_name) c.name = o.customer_name;
+      if(!c.phone && o.phone) c.phone = o.phone;
+      if(o.order_date < c.first) c.first = o.order_date;
+      if(o.order_date > c.last) c.last = o.order_date;
+      if(CUST_BOOM[o.status]) c.nLost++;
+      if(!CUST_LOST[o.status]){
+        c.nValid++;
+        c.revenue += (o.total_amount!=null ? o.total_amount : computeTotal(o));
+      }
+    });
+
+    var list = Object.keys(map).map(function(k){ return map[k]; });
+    var revs = list.map(function(c){ return c.revenue; }).filter(function(r){ return r>0; }).sort(function(a,b){ return b-a; });
+    var vipThreshold = revs.length ? revs[Math.min(revs.length-1, Math.floor(revs.length*0.05))] : Infinity;
+
+    var now = Date.now();
+    list.forEach(function(c){
+      var ov = customerOverride(c.key);
+      c.flag = ov ? (ov.flag||"") : "";
+      c.note = ov ? (ov.note||"") : "";
+      c.seg = [];
+      if(c.flag==="block") c.seg.push("Blocked");
+      if(c.revenue>0 && c.revenue>=vipThreshold) c.seg.push("VIP");
+      if(c.nLost>=2 && (c.nLost/c.n)>=0.3) c.seg.push("Frequent canceller");
+      if(c.nValid>=2) c.seg.push("Repeat buyer");
+      if(c.nValid>=2 && (now-new Date(c.last).getTime())/86400000>60) c.seg.push("Dormant");
+      if(c.n===1 && (now-new Date(c.first).getTime())/86400000<=30) c.seg.push("New");
+    });
+    return list;
+  }
+
+  var CUST_SEG_COLOR = {
+    "Blocked":"critical", "VIP":"violet", "Frequent canceller":"pending",
+    "Repeat buyer":"good", "Dormant":"neutralst", "New":"info"
+  };
+  function custSegBadges(c){
+    return c.seg.map(function(s){
+      var g = CUST_SEG_COLOR[s]||"neutralst";
+      return '<span class="badge" style="background:var(--'+g+'-bg);color:var(--'+g+');border-color:var(--'+g+'-border)">'+s+'</span>';
+    }).join(" ");
+  }
+
+  async function setCustomerFlag(key, flag, note){
+    var id = customerDocId(key);
+    var row = {key:key, flag:flag||"", note:note||"", updated_at:new Date().toISOString(), updated_by: state.user?state.user.name:"—"};
+    if(db && customersCol){
+      try{ await customersCol.doc(id).set(row); }
+      catch(e){ console.warn("customer flag save failed", e); toast("Could not save — please try again"); return; }
+    }
+    var idx = state.customers.findIndex(function(c){ return c.key===key; });
+    if(idx>=0) state.customers[idx] = Object.assign({id:id}, row); else state.customers.push(Object.assign({id:id}, row));
+    logAction(flag==="block"?"CustomerBlocked":"CustomerNoteUpdated", note||"", key);
+    toast(flag==="block"?"Customer flagged as blocked":(flag===""?"Block flag removed":"Customer note saved"));
+    if(custOpenKey===key) openCustomerDetail(key);
+    renderAll();
+  }
+
+  function renderCustomers(){
+    var all = buildCustomerIndex();
+    var q = custSearch.trim().toLowerCase();
+    var qPhone = normalizePhoneDigits(custSearch);
+    var rows = all.filter(function(c){
+      if(custSegFilter && c.seg.indexOf(custSegFilter)<0) return false;
+      if(qPhone) return c.phone && normalizePhoneDigits(c.phone)===qPhone;
+      if(!q) return true;
+      return (c.name+" "+c.phone).toLowerCase().indexOf(q)>=0;
+    }).sort(function(a,b){ return b.revenue-a.revenue; });
+
+    var repeat = all.filter(function(c){ return c.nValid>=2; });
+    var totalRevenue = all.reduce(function(s,c){ return s+c.revenue; },0);
+    var repeatRevenue = repeat.reduce(function(s,c){ return s+c.revenue; },0);
+    var blocked = all.filter(function(c){ return c.seg.indexOf("Blocked")>=0; }).length;
+    var dormant = all.filter(function(c){ return c.seg.indexOf("Dormant")>=0; }).length;
+
+    var segOptions = ["VIP","Repeat buyer","Frequent canceller","Dormant","New","Blocked"];
+    var segOpts = '<option value="">All segments</option>' + segOptions.map(function(s){
+      return '<option value="'+s+'"'+(custSegFilter===s?" selected":"")+'>'+s+'</option>';
+    }).join("");
+
+    var rowsHtml = rows.slice(0,150).map(function(c){
+      return '<tr class="clickable" data-open-cust="'+escapeHtml(c.key)+'">'+
+        '<td class="cell-cust"><div class="name">'+escapeHtml(c.name||"(no name)")+'</div><div class="sub">'+escapeHtml(c.phone||"—")+'</div></td>'+
+        '<td>'+Object.keys(c.markets).map(function(m){ return MARKET_BY_KEY[m]?MARKET_BY_KEY[m].code:m; }).join(" · ")+'</td>'+
+        '<td class="num">'+c.n+'</td>'+
+        '<td class="num">'+c.nLost+'</td>'+
+        '<td class="num">'+fmtMoney(c.revenue)+'</td>'+
+        '<td class="num">'+fmtDate(c.last)+'</td>'+
+        '<td>'+(custSegBadges(c)||'<span style="color:var(--text-faint)">—</span>')+'</td>'+
+      '</tr>';
+    }).join("");
+
+    var panel = document.getElementById("panel-customers");
+    panel.innerHTML =
+      '<div class="stats">'+
+        '<div class="stat"><div class="label">Customers</div><div class="value num">'+all.length+'</div><div class="sub">grouped by phone, or name if no phone</div></div>'+
+        '<div class="stat"><div class="label">Repeat buyers</div><div class="value num">'+repeat.length+'</div><div class="sub">'+(totalRevenue?Math.round(repeatRevenue/totalRevenue*100):0)+'% of revenue</div></div>'+
+        '<div class="stat'+(blocked?" attn":"")+'"><div class="label">Blocked</div><div class="value num">'+blocked+'</div></div>'+
+        '<div class="stat'+(dormant?" attn":"")+'"><div class="label">Dormant &gt;60 days</div><div class="value num">'+dormant+'</div><div class="sub">repeat buyers gone quiet</div></div>'+
+      '</div>'+
+      '<div class="toolbar">'+
+        '<div class="search">'+
+          '<svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'+
+          '<input id="custSearchInput" type="text" placeholder="Search name or phone…" autocomplete="off" value="'+escapeHtml(custSearch)+'">'+
+        '</div>'+
+        '<select id="custSegSelect">'+segOpts+'</select>'+
+      '</div>'+
+      '<div class="panel">'+
+        '<div class="panel-head"><h3>Customers</h3><span class="sub">'+rows.length+' match'+(rows.length===1?"":"es")+' · click a row for order history</span></div>'+
+        '<div class="table-scroll"><table><thead><tr><th>Customer</th><th>Mkt</th><th>Orders</th><th>Lost</th><th>Revenue</th><th>Last order</th><th>Segments</th></tr></thead>'+
+        '<tbody>'+(rowsHtml||'')+'</tbody></table></div>'+
+        (rows.length?'':'<div class="empty-state"><div>No customers match.</div></div>')+
+        (rows.length>150?'<p style="padding:10px 18px;font-size:12px;color:var(--text-faint)">Showing 150 of '+rows.length+' — use search to narrow.</p>':'')+
+      '</div>';
+
+    document.getElementById("custSearchInput").addEventListener("input", function(e){
+      custSearch = e.target.value; renderCustomers();
+    });
+    document.getElementById("custSegSelect").addEventListener("change", function(e){
+      custSegFilter = e.target.value; renderCustomers();
+    });
+    panel.querySelectorAll("[data-open-cust]").forEach(function(tr){
+      tr.addEventListener("click", function(){ openCustomerDetail(tr.getAttribute("data-open-cust")); });
+    });
+  }
+
+  function openCustomerDetail(key){
+    var all = buildCustomerIndex();
+    var c = all.find(function(x){ return x.key===key; });
+    if(!c) return;
+    custOpenKey = key;
+
+    var orders = c.orders.slice().sort(function(a,b){ return new Date(b.order_date)-new Date(a.order_date); });
+    var ordersHtml = orders.map(function(o){
+      var meta = STATUS_META[o.status]||{label:o.status,group:"neutralst"};
+      var items = o.items.map(function(it){ return it.product+(it.variant?" ("+it.variant+")":"")+" ×"+it.qty; }).join(", ");
+      return '<tr class="clickable" data-open-order="'+o.id+'">'+
+        '<td class="cell-code">'+escapeHtml(o.order_code)+'</td>'+
+        '<td class="num">'+fmtDate(o.order_date)+'</td>'+
+        '<td style="font-size:12px;color:var(--text-faint)">'+escapeHtml(items)+'</td>'+
+        '<td class="num">'+fmtMoney(o.total_amount!=null?o.total_amount:computeTotal(o))+'</td>'+
+        '<td><span class="badge" style="background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)">'+meta.label+'</span></td>'+
+      '</tr>';
+    }).join("");
+
+    var canFlag = can("canCreateOrder"); // Admin/Manager/CS — same roles that deal with customers day to day
+    var isBlocked = c.flag==="block";
+
+    document.getElementById("customerBody").innerHTML =
+      '<div class="detail-summary">'+
+        '<div class="code">'+escapeHtml(c.name||"(no name)")+'</div>'+
+        '<div class="meta">'+escapeHtml(c.phone||"no phone on file")+' · '+Object.keys(c.markets).map(function(m){ return MARKET_BY_KEY[m]?MARKET_BY_KEY[m].name:m; }).join(", ")+'</div>'+
+        '<div style="margin-top:6px">'+(custSegBadges(c)||'<span style="color:var(--text-faint)">No segment yet</span>')+'</div>'+
+      '</div>'+
+      '<dl class="kv">'+
+        '<dt>Orders</dt><dd>'+c.n+' total · '+c.nValid+' valid · '+c.nLost+' cancelled/returned</dd>'+
+        '<dt>Total spend</dt><dd>'+fmtMoney(c.revenue)+'</dd>'+
+        '<dt>First order</dt><dd>'+fmtDate(c.first)+'</dd>'+
+        '<dt>Last order</dt><dd>'+fmtDate(c.last)+'</dd>'+
+      '</dl>'+
+      (canFlag ?
+        '<div class="fieldset">'+
+          '<div class="fs-title">Flag &amp; notes</div>'+
+          '<div class="field"><label>Note (visible to anyone who opens this customer)</label><textarea id="custNoteInput" placeholder="e.g. prefers afternoon delivery">'+escapeHtml(c.note||"")+'</textarea></div>'+
+          '<div style="display:flex;gap:10px">'+
+            (isBlocked
+              ? '<button type="button" class="btn btn-ghost btn-sm" id="btnUnblockCust">Remove block</button>'
+              : '<button type="button" class="btn btn-outline-critical btn-sm" id="btnBlockCust">Flag as blocked</button>') +
+            '<button type="button" class="btn btn-primary btn-sm" id="btnSaveCustNote">Save note</button>'+
+          '</div>'+
+        '</div>'
+        : '')+
+      '<div class="fieldset"><div class="fs-title">Order history</div>'+
+        '<div class="table-scroll"><table><thead><tr><th>Order</th><th>Date</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>'+
+        '<tbody>'+(ordersHtml||'')+'</tbody></table></div>'+
+      '</div>';
+
+    var noteBtn = document.getElementById("btnSaveCustNote");
+    if(noteBtn) noteBtn.addEventListener("click", function(){
+      var note = document.getElementById("custNoteInput").value.trim();
+      setCustomerFlag(key, c.flag, note);
+    });
+    var blockBtn = document.getElementById("btnBlockCust");
+    if(blockBtn) blockBtn.addEventListener("click", function(){
+      var note = document.getElementById("custNoteInput").value.trim();
+      setCustomerFlag(key, "block", note);
+    });
+    var unblockBtn = document.getElementById("btnUnblockCust");
+    if(unblockBtn) unblockBtn.addEventListener("click", function(){
+      var note = document.getElementById("custNoteInput").value.trim();
+      setCustomerFlag(key, "", note);
+    });
+
+    document.getElementById("customerBody").querySelectorAll("[data-open-order]").forEach(function(tr){
+      tr.addEventListener("click", function(){ closeDrawers(); openDetail(tr.getAttribute("data-open-order")); });
+    });
+
+    openDrawer(customerDrawer);
+  }
+
+  function checkLiveCustomerWarning(){
+    var phoneEl = document.getElementById("le_phone");
+    var custEl = document.getElementById("le_customer");
+    var warnEl = document.getElementById("le_custWarning");
+    if(!warnEl || !phoneEl || !custEl) return;
+    var phone = phoneEl.value.trim(), name = custEl.value.trim();
+    if(!phone && !name){ warnEl.innerHTML=""; return; }
+    var key = phone ? ("phone:"+normalizePhoneDigits(phone)) : ("name:"+name.toLowerCase());
+    if(phone && !normalizePhoneDigits(phone)){ warnEl.innerHTML=""; return; }
+    var all = buildCustomerIndex();
+    var c = all.find(function(x){ return x.key===key; });
+    if(c && (c.seg.indexOf("Blocked")>=0 || c.seg.indexOf("Frequent canceller")>=0)){
+      warnEl.innerHTML = '<div class="banner critical" style="margin-top:0">'+
+        '<span class="btitle">'+(c.seg.indexOf("Blocked")>=0?"Blocked customer":"Frequent canceller")+'</span>'+
+        '<span class="bmsg">'+escapeHtml(c.name||c.phone)+' — '+c.nLost+' lost order(s) out of '+c.n+'. Confirm before taking this order.</span>'+
+      '</div>';
+    } else {
+      warnEl.innerHTML = "";
     }
   }
 
@@ -4316,6 +4626,7 @@
     packDrawer = document.getElementById("packDrawer");
     addProductDrawer = document.getElementById("addProductDrawer");
     userDrawer = document.getElementById("userDrawer");
+    customerDrawer = document.getElementById("customerDrawer");
 
     try{
       var saved = JSON.parse(localStorage.getItem("qt_order_desk_dismissed")||"[]");
@@ -4387,6 +4698,7 @@
     document.getElementById("closeUser").addEventListener("click", closeDrawers);
     document.getElementById("cancelUser").addEventListener("click", closeDrawers);
     document.getElementById("submitUser").addEventListener("click", submitUser);
+    document.getElementById("closeCustomer").addEventListener("click", closeDrawers);
     scrimEl.addEventListener("click", closeDrawers);
     document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeDrawers(); });
 
