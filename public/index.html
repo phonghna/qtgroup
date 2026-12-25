@@ -241,6 +241,14 @@
   .side .user-chip button{color:var(--side-text-muted);}
   .side .user-chip button:hover{background:var(--side-bg);color:var(--side-text);}
   main.main-col{display:flex;flex-direction:column;gap:22px;min-width:0;padding-left:22px;}
+  .lang-switch{display:flex;gap:2px;background:var(--side-bg);border:1px solid var(--side-active);border-radius:8px;padding:2px;}
+  .lang-switch button{
+    flex:1;border:none;background:transparent;color:var(--side-text-muted);
+    font:inherit;font-size:11px;font-weight:700;letter-spacing:.02em;
+    padding:5px 0;border-radius:6px;cursor:pointer;transition:background .12s,color .12s;
+  }
+  .lang-switch button.active{background:var(--accent);color:#fff;}
+  .lang-switch button:not(.active):hover{color:var(--side-text);}
   @media (max-width: 900px){
     .app-grid{grid-template-columns:1fr;}
     .side{position:static;max-height:none;}
@@ -679,47 +687,51 @@
       </div>
         <div class="brand-text">
           <h1>QT Group</h1>
-          <p>Multi-market order operations</p>
+          <p data-i18n="shell.brandTagline">Multi-market order operations</p>
         </div>
       </div>
 
       <div class="side-nav" role="tablist" aria-label="Sections">
         <div class="side-nav-group">
-          <button role="tab" data-tab="dashboard" aria-selected="false">Tổng quan</button>
+          <button role="tab" data-tab="dashboard" data-i18n="nav.dashboard" aria-selected="false">Tổng quan</button>
         </div>
 
         <div class="side-nav-group">
-          <div class="side-nav-group-label">Bán hàng</div>
-          <button role="tab" data-tab="live-entry" aria-selected="false">Chốt đơn live</button>
-          <button role="tab" data-tab="orders" aria-selected="true">Đơn hàng</button>
-          <button role="tab" data-tab="customers" aria-selected="false">Khách hàng</button>
+          <div class="side-nav-group-label" data-i18n="nav.groupSales">Bán hàng</div>
+          <button role="tab" data-tab="live-entry" data-i18n="nav.liveEntry" aria-selected="false">Chốt đơn live</button>
+          <button role="tab" data-tab="orders" data-i18n="nav.orders" aria-selected="true">Đơn hàng</button>
+          <button role="tab" data-tab="customers" data-i18n="nav.customers" aria-selected="false">Khách hàng</button>
         </div>
 
         <div class="side-nav-group">
-          <div class="side-nav-group-label">Kho vận</div>
-          <button role="tab" data-tab="purchase-orders" aria-selected="false">Đặt hàng đối tác</button>
-          <button role="tab" data-tab="fulfillment" aria-selected="false">Đóng hàng</button>
-          <button role="tab" data-tab="inventory" aria-selected="false">Kho &amp; nhập hàng</button>
-          <button role="tab" data-tab="returns" aria-selected="false">Hàng hoàn</button>
+          <div class="side-nav-group-label" data-i18n="nav.groupWarehouse">Kho vận</div>
+          <button role="tab" data-tab="purchase-orders" data-i18n="nav.purchaseOrders" aria-selected="false">Đặt hàng đối tác</button>
+          <button role="tab" data-tab="fulfillment" data-i18n="nav.fulfillment" aria-selected="false">Đóng hàng</button>
+          <button role="tab" data-tab="inventory" data-i18n="nav.inventory" aria-selected="false">Kho &amp; nhập hàng</button>
+          <button role="tab" data-tab="returns" data-i18n="nav.returns" aria-selected="false">Hàng hoàn</button>
         </div>
 
         <div class="side-nav-group">
-          <div class="side-nav-group-label">Tiền</div>
-          <button role="tab" data-tab="finance" aria-selected="false">Tài chính</button>
-          <button role="tab" data-tab="reconciliation" aria-selected="false">Đối soát tiền</button>
+          <div class="side-nav-group-label" data-i18n="nav.groupMoney">Tiền</div>
+          <button role="tab" data-tab="finance" data-i18n="nav.finance" aria-selected="false">Tài chính</button>
+          <button role="tab" data-tab="reconciliation" data-i18n="nav.reconciliation" aria-selected="false">Đối soát tiền</button>
         </div>
 
         <div class="side-nav-group">
-          <div class="side-nav-group-label">Team</div>
-          <button role="tab" data-tab="streamers" aria-selected="false">Live &amp; lương</button>
-          <button role="tab" data-tab="channels" aria-selected="false">Kênh bán hàng</button>
-          <button role="tab" data-tab="users" aria-selected="false">Phân quyền</button>
+          <div class="side-nav-group-label" data-i18n="nav.groupTeam">Team</div>
+          <button role="tab" data-tab="streamers" data-i18n="nav.streamers" aria-selected="false">Live &amp; lương</button>
+          <button role="tab" data-tab="channels" data-i18n="nav.channels" aria-selected="false">Kênh bán hàng</button>
+          <button role="tab" data-tab="users" data-i18n="nav.users" aria-selected="false">Phân quyền</button>
         </div>
       </div>
 
       <div class="side-foot">
+        <div class="lang-switch" role="group" aria-label="Language / Ngôn ngữ">
+          <button type="button" data-lang="vi" class="active">VI</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
         <div id="todayChip" class="today">—</div>
-        <button type="button" id="btnResetDemo" class="reset-btn" hidden>Reset demo data</button>
+        <button type="button" id="btnResetDemo" class="reset-btn" data-i18n="shell.resetDemo" hidden>Reset demo data</button>
         <div class="user-chip" id="userChip"></div>
       </div>
     </nav>
@@ -817,7 +829,7 @@
     </main>
   </div>
 
-  <footer>Internal demo · illustrative data, synced in realtime between everyone viewing this page</footer>
+  <footer data-i18n="shell.footer">Internal demo · illustrative data, synced in realtime between everyone viewing this page</footer>
 </div>
 <!-- ===== DETAIL DRAWER ===== -->
 <div class="scrim" id="scrim"></div>
@@ -1123,9 +1135,107 @@
   }
 
   /* ============================================================
+     I18N (bilingual UI: Vietnamese default, English toggle)
+  ============================================================ */
+  var LANG_STORAGE_KEY = "qt_lang";
+  var I18N = {
+    vi: {
+      "nav.dashboard":"Tổng quan",
+      "nav.liveEntry":"Chốt đơn live",
+      "nav.orders":"Đơn hàng",
+      "nav.customers":"Khách hàng",
+      "nav.purchaseOrders":"Đặt hàng đối tác",
+      "nav.fulfillment":"Đóng hàng",
+      "nav.inventory":"Kho & nhập hàng",
+      "nav.returns":"Hàng hoàn",
+      "nav.finance":"Tài chính",
+      "nav.reconciliation":"Đối soát tiền",
+      "nav.streamers":"Live & lương",
+      "nav.channels":"Kênh bán hàng",
+      "nav.users":"Phân quyền",
+      "nav.groupSales":"Bán hàng",
+      "nav.groupWarehouse":"Kho vận",
+      "nav.groupMoney":"Tiền",
+      "nav.groupTeam":"Team",
+      "shell.brandTagline":"Vận hành đơn hàng đa thị trường",
+      "shell.resetDemo":"Đặt lại dữ liệu demo",
+      "shell.resetDemoArmed":"Bấm lần nữa để xác nhận",
+      "shell.footer":"Demo nội bộ · dữ liệu minh hoạ, đồng bộ theo thời gian thực giữa mọi người đang xem trang này",
+      "shell.langToggle":"Ngôn ngữ",
+      "shell.resetting":"Đang đặt lại…",
+      "shell.resetConfirm":"Xác nhận — xoá & tạo lại dữ liệu?"
+    },
+    en: {
+      "nav.dashboard":"Dashboard",
+      "nav.liveEntry":"Live Entry",
+      "nav.orders":"Orders",
+      "nav.customers":"Customers",
+      "nav.purchaseOrders":"Purchase Orders",
+      "nav.fulfillment":"Fulfillment",
+      "nav.inventory":"Inventory",
+      "nav.returns":"Returns",
+      "nav.finance":"Finance",
+      "nav.reconciliation":"Reconciliation",
+      "nav.streamers":"Streamers",
+      "nav.channels":"Sales Channels",
+      "nav.users":"Users & Roles",
+      "nav.groupSales":"Sales",
+      "nav.groupWarehouse":"Warehouse",
+      "nav.groupMoney":"Money",
+      "nav.groupTeam":"Team",
+      "shell.brandTagline":"Multi-market order operations",
+      "shell.resetDemo":"Reset demo data",
+      "shell.resetDemoArmed":"Click again to confirm",
+      "shell.footer":"Internal demo · illustrative data, synced in realtime between everyone viewing this page",
+      "shell.langToggle":"Language",
+      "shell.resetting":"Resetting…",
+      "shell.resetConfirm":"Confirm — wipe & reseed?"
+    }
+  };
+  function getStoredLang(){
+    try{
+      var v = localStorage.getItem(LANG_STORAGE_KEY);
+      return (v==="en"||v==="vi") ? v : "vi";
+    }catch(e){ return "vi"; }
+  }
+  function t(key){
+    var dict = I18N[state.lang] || I18N.vi;
+    if(Object.prototype.hasOwnProperty.call(dict, key)) return dict[key];
+    return (I18N.en[key] !== undefined) ? I18N.en[key] : key;
+  }
+  function setLang(lang){
+    if(lang!=="en" && lang!=="vi") return;
+    state.lang = lang;
+    try{ localStorage.setItem(LANG_STORAGE_KEY, lang); }catch(e){}
+    applyLanguage();
+  }
+  function applyLanguage(){
+    document.documentElement.setAttribute("lang", state.lang==="en" ? "en" : "vi");
+    document.querySelectorAll("[data-i18n]").forEach(function(el){
+      var key = el.getAttribute("data-i18n");
+      el.textContent = t(key);
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach(function(el){
+      el.setAttribute("title", t(el.getAttribute("data-i18n-title")));
+    });
+    document.querySelectorAll(".lang-switch button").forEach(function(btn){
+      btn.classList.toggle("active", btn.getAttribute("data-lang")===state.lang);
+    });
+    renderTodayChip();
+    if(state.dbReady) renderAll();
+  }
+  function renderTodayChip(){
+    var el = document.getElementById("todayChip");
+    if(!el) return;
+    var locale = state.lang==="en" ? "en-US" : "vi-VN";
+    el.textContent = new Date().toLocaleDateString(locale, {weekday:"long", day:"2-digit", month:"short", year:"numeric"});
+  }
+
+  /* ============================================================
      STATE
   ============================================================ */
   var state = {
+    lang: getStoredLang(),
     user: null,
     staff: seedStaffFallback(),
     orders: [],
@@ -1532,7 +1642,7 @@
 
   async function resetDemoData(){
     var btn = document.getElementById("btnResetDemo");
-    if(btn){ btn.disabled = true; btn.textContent = "Resetting…"; }
+    if(btn){ btn.disabled = true; btn.textContent = t("shell.resetting"); }
     state.liveSession = null;
     try{ localStorage.removeItem("qt_live_session"); }catch(e){}
 
@@ -1628,7 +1738,7 @@
       toast("Reset failed — please try again");
     }
 
-    if(btn){ btn.disabled = false; btn.textContent = "Reset demo data"; btn.classList.remove("armed"); }
+    if(btn){ btn.disabled = false; btn.textContent = t("shell.resetDemo"); btn.classList.remove("armed"); }
   }
 
   function wireResetButton(){
@@ -1639,7 +1749,7 @@
       if(!armed){
         armed = true;
         btn.classList.add("armed");
-        btn.textContent = "Confirm — wipe & reseed?";
+        btn.textContent = t("shell.resetConfirm");
         clearTimeout(armTimer);
         armTimer = setTimeout(function(){
           armed = false;
@@ -5998,7 +6108,12 @@
       if(savedSession && savedSession.id) state.liveSession = savedSession;
     }catch(e){}
 
-    document.getElementById("todayChip").textContent = new Date().toLocaleDateString("en-US", {weekday:"long", day:"2-digit", month:"short", year:"numeric"});
+    renderTodayChip();
+
+    document.querySelectorAll(".lang-switch button[data-lang]").forEach(function(btn){
+      btn.addEventListener("click", function(){ setLang(btn.getAttribute("data-lang")); });
+    });
+    applyLanguage();
 
     document.getElementById("searchInput").addEventListener("input", function(e){
       state.search = e.target.value;
