@@ -628,6 +628,7 @@
 
   <div class="tabnav" role="tablist" aria-label="Sections">
     <button role="tab" data-tab="dashboard" aria-selected="false">Dashboard</button>
+    <button role="tab" data-tab="live-entry" aria-selected="false">Live Entry</button>
     <button role="tab" data-tab="orders" aria-selected="true">Orders</button>
     <button role="tab" data-tab="inventory" aria-selected="false">Inventory</button>
     <button role="tab" data-tab="fulfillment" aria-selected="false">Fulfillment</button>
@@ -642,6 +643,9 @@
 
   <!-- ===== DASHBOARD TAB ===== -->
   <div class="tabpanel" id="panel-dashboard" hidden></div>
+
+  <!-- ===== LIVE ENTRY TAB ===== -->
+  <div class="tabpanel" id="panel-live-entry" hidden></div>
 
   <!-- ===== ORDERS TAB ===== -->
   <div class="tabpanel" id="panel-orders">
@@ -943,9 +947,9 @@
     return STAFF_SEED.map(function(u){ return Object.assign({}, u); });
   }
   var TAB_ACCESS = {
-    Admin:   ["dashboard","orders","inventory","fulfillment","returns","streamers","announcements","mailbox","auditlog","channels","users"],
-    Manager: ["dashboard","orders","inventory","fulfillment","returns","streamers","announcements","mailbox","auditlog"],
-    CS:      ["orders","inventory","returns","streamers","announcements","mailbox"],
+    Admin:   ["dashboard","live-entry","orders","inventory","fulfillment","returns","streamers","announcements","mailbox","auditlog","channels","users"],
+    Manager: ["dashboard","live-entry","orders","inventory","fulfillment","returns","streamers","announcements","mailbox","auditlog"],
+    CS:      ["live-entry","orders","inventory","returns","streamers","announcements","mailbox"],
     Packing: ["orders","inventory","fulfillment","returns","announcements","mailbox"]
   };
   function myTabs(){ return state.user ? (TAB_ACCESS[state.user.role]||["orders"]) : ["orders"]; }
@@ -993,7 +997,8 @@
     packOrderId: null,
     packChecked: {},
     packCarrier: "",
-    packTracking: ""
+    packTracking: "",
+    liveSession: null
   };
 
   /* ============================================================
@@ -1166,6 +1171,7 @@
     renderStatusChips();
     renderTable();
     if(state.activeTab==="dashboard") renderDashboard();
+    if(state.activeTab==="live-entry") renderLiveEntry();
     if(state.activeTab==="inventory") renderInventory();
     if(state.activeTab==="fulfillment") renderFulfillment();
     if(state.activeTab==="returns") renderReturns();
@@ -1309,6 +1315,8 @@
   async function resetDemoData(){
     var btn = document.getElementById("btnResetDemo");
     if(btn){ btn.disabled = true; btn.textContent = "Resetting…"; }
+    state.liveSession = null;
+    try{ localStorage.removeItem("qt_live_session"); }catch(e){}
 
     try{
       if(db && ordersCol){
@@ -1523,7 +1531,7 @@
   /* ============================================================
      TAB SWITCHING
   ============================================================ */
-  var ALL_TABS = ["dashboard","orders","inventory","fulfillment","returns","streamers","announcements","mailbox","auditlog","channels","users"];
+  var ALL_TABS = ["dashboard","live-entry","orders","inventory","fulfillment","returns","streamers","announcements","mailbox","auditlog","channels","users"];
 
   function switchTab(tab){
     if(myTabs().indexOf(tab)<0) tab = "orders";
@@ -2389,6 +2397,408 @@
     toast("Order "+order.order_code+" created");
     closeDrawers();
   }
+
+  /* ============================================================
+     LIVE ENTRY TAB — rapid order capture during a livestream
+     (Phase 1 of the PNP-inspired module upgrade: writes straight into
+     the existing `orders` collection, no new collection needed. A
+     session is a client-side-only concept — market/channel/streamer/
+     carrier chosen once, persisted in localStorage so a page refresh
+     mid-live doesn't lose it — tagged onto each order it creates via
+     `live_session_id` so repeat entries for the same customer within
+     the session merge into one order instead of creating duplicates.)
+  ============================================================ */
+  var _liveEntrySessionIdRendered = undefined;
+
+  function newLiveSessionId(){ return "live_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7); }
+
+  function saveLiveSessionToStorage(s){
+    try{
+      if(s) localStorage.setItem("qt_live_session", JSON.stringify(s));
+      else localStorage.removeItem("qt_live_session");
+    }catch(e){}
+  }
+
+  function liveSessionOrders(){
+    if(!state.liveSession) return [];
+    var sid = state.liveSession.id;
+    return state.orders.filter(function(o){ return o.live_session_id===sid; });
+  }
+
+  function findLiveMergeTarget(phone, name){
+    if(!state.liveSession) return null;
+    var sid = state.liveSession.id;
+    phone = (phone||"").trim();
+    name = (name||"").trim().toLowerCase();
+    return state.orders.find(function(o){
+      if(o.live_session_id!==sid) return false;
+      if(o.status!=="New") return false; // don't silently append to an order already moving through the pipeline
+      if(phone && o.phone && o.phone.trim()===phone) return true;
+      if(!phone && name && (o.customer_name||"").trim().toLowerCase()===name) return true;
+      return false;
+    }) || null;
+  }
+
+  // Resolves what was typed/scanned into the Product field against either
+  // an inventory barcode (scanner/camera-scan apps type the code then
+  // Enter, same pattern as Add Product and Pack & Ship) or a catalog
+  // product name (exact match first, then "contains").
+  function resolveLiveProduct(text){
+    text = (text||"").trim();
+    if(!text) return null;
+    var catalog = catalogProducts();
+    var invMatch = state.inventory.find(function(r){ return r.barcode && r.barcode===text; });
+    if(invMatch){
+      var byCode = catalog.find(function(p){ return p.code===invMatch.product_code; });
+      if(byCode) return {product:byCode, variant:invMatch.variant||null, price:(invMatch.price!=null?invMatch.price:byCode.price)};
+    }
+    var lower = text.toLowerCase();
+    var exact = catalog.find(function(p){ return p.name.toLowerCase()===lower; });
+    if(exact) return {product:exact, variant:null, price:exact.price};
+    var partial = catalog.find(function(p){ return p.name.toLowerCase().indexOf(lower)>=0; });
+    if(partial) return {product:partial, variant:null, price:partial.price};
+    return null;
+  }
+
+  function startLiveSession(){
+    var marketEl = document.getElementById("ls_market");
+    var channelEl = document.getElementById("ls_channel");
+    var streamerEl = document.getElementById("ls_streamer");
+    var carrierEl = document.getElementById("ls_carrier");
+    var storeCodeEl = document.getElementById("ls_storecode");
+    var market = marketEl ? marketEl.value : myMarkets()[0];
+    var carrier = carrierEl ? carrierEl.value : CARRIERS[0];
+    if(needsStoreCode(carrier) && (!storeCodeEl || !storeCodeEl.value.trim())){
+      toast("Please enter the pickup store code for "+carrier);
+      return;
+    }
+    state.liveSession = {
+      id: newLiveSessionId(),
+      market: market,
+      channel: channelEl ? channelEl.value : (state.channels.length?state.channels[0].name:CHANNELS[0]),
+      streamer: streamerEl ? streamerEl.value : "",
+      carrier: carrier,
+      storeCode: storeCodeEl ? storeCodeEl.value.trim() : "",
+      startedAt: new Date().toISOString(),
+      startedBy: state.user ? state.user.name : "—"
+    };
+    saveLiveSessionToStorage(state.liveSession);
+    logAction("LiveSessionStarted", state.liveSession.channel+" · "+MARKET_BY_KEY[state.liveSession.market].name, "");
+    toast("Live session started");
+    renderAll();
+  }
+
+  function endLiveSession(){
+    if(!state.liveSession) return;
+    logAction("LiveSessionEnded", liveSessionOrders().length+" order(s) this session", "");
+    state.liveSession = null;
+    saveLiveSessionToStorage(null);
+    toast("Live session ended");
+    renderAll();
+  }
+
+  function renderLiveSessionBar(){
+    var el = document.getElementById("liveSessionBar");
+    if(!el) return;
+    var ses = state.liveSession;
+
+    if(!ses){
+      var mine = myMarkets();
+      var marketOpts = MARKETS.filter(function(m){ return mine.indexOf(m.key)>=0; })
+        .map(function(m){ return '<option value="'+m.key+'">'+m.code+' — '+m.name+'</option>'; }).join("");
+      var channelSource = state.channels.length ? state.channels.map(function(c){ return c.name; }) : CHANNELS;
+      var channelOpts = channelSource.map(function(c){ return '<option value="'+c+'">'+c+'</option>'; }).join("");
+      var market0 = mine[0];
+      var streamerOpts = '<option value="">— none —</option>' + (STREAMERS[market0]||[]).map(function(s){ return '<option value="'+s+'">'+s+'</option>'; }).join("");
+      var carrierOpts = CARRIERS.map(function(c){ return '<option value="'+c+'">'+c+'</option>'; }).join("");
+
+      el.innerHTML =
+        '<div class="panel">' +
+          '<div class="panel-head"><h3>Start a live session</h3><span class="sub">Set market, channel and streamer once — then capture orders as fast as they come in during the live</span></div>' +
+          '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">' +
+            '<div class="row2">' +
+              '<div class="field"><label>Market</label><select id="ls_market">'+marketOpts+'</select></div>' +
+              '<div class="field"><label>Sales channel</label><select id="ls_channel">'+channelOpts+'</select></div>' +
+            '</div>' +
+            '<div class="row2">' +
+              '<div class="field"><label>Streamer (optional)</label><select id="ls_streamer">'+streamerOpts+'</select></div>' +
+              '<div class="field"><label>Ship via</label><select id="ls_carrier">'+carrierOpts+'</select></div>' +
+            '</div>' +
+            '<div class="row2" id="ls_storecode_row"></div>' +
+            '<div><button type="button" class="btn btn-primary" id="btnStartLiveSession">Start session</button></div>' +
+          '</div>' +
+        '</div>';
+
+      function paintStoreCodeRow(){
+        var carrier = document.getElementById("ls_carrier").value;
+        var row = document.getElementById("ls_storecode_row");
+        row.innerHTML = needsStoreCode(carrier)
+          ? '<div class="field"><label>Pickup store code</label><input id="ls_storecode" type="text" inputmode="numeric" placeholder="e.g. 014771"></div>'
+          : '';
+      }
+      paintStoreCodeRow();
+      document.getElementById("ls_market").addEventListener("change", function(){
+        var m = document.getElementById("ls_market").value;
+        var opts = '<option value="">— none —</option>' + (STREAMERS[m]||[]).map(function(s){ return '<option value="'+s+'">'+s+'</option>'; }).join("");
+        document.getElementById("ls_streamer").innerHTML = opts;
+      });
+      document.getElementById("ls_carrier").addEventListener("change", paintStoreCodeRow);
+      document.getElementById("btnStartLiveSession").addEventListener("click", startLiveSession);
+      return;
+    }
+
+    var mkt = MARKET_BY_KEY[ses.market];
+    el.innerHTML =
+      '<div class="panel">' +
+        '<div class="panel-head">' +
+          '<h3>Live session — '+escapeHtml(ses.channel)+'</h3>' +
+          '<span class="sub">'+mkt.name+(ses.streamer?' · '+escapeHtml(ses.streamer):'')+' · '+escapeHtml(ses.carrier)+(ses.storeCode?' ('+escapeHtml(ses.storeCode)+')':'')+' · started '+fmtDateTime(ses.startedAt)+'</span>' +
+        '</div>' +
+        '<div style="padding:12px 18px;display:flex;gap:10px">' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="btnEndLiveSession">End session</button>' +
+        '</div>' +
+      '</div>';
+    document.getElementById("btnEndLiveSession").addEventListener("click", function(){
+      var btn = this;
+      if(btn.dataset.armed==="1"){
+        clearTimeout(btn._armTimer);
+        endLiveSession();
+      } else {
+        btn.dataset.armed = "1";
+        btn.textContent = "Confirm end session?";
+        btn._armTimer = setTimeout(function(){ btn.dataset.armed=""; btn.textContent="End session"; }, 3000);
+      }
+    });
+  }
+
+  function renderLiveStatsRow(){
+    var el = document.getElementById("liveStatsRow");
+    if(!el) return;
+    if(!state.liveSession){ el.innerHTML=""; return; }
+    var list = liveSessionOrders();
+    var items = list.reduce(function(s,o){ return s+o.items.reduce(function(s2,it){ return s2+it.qty; },0); },0);
+    var revenue = list.reduce(function(s,o){ return s+(o.total_amount!=null?o.total_amount:computeTotal(o)); },0);
+    var missingPhone = list.filter(function(o){ return !o.phone; }).length;
+    var missingAddr = list.filter(function(o){ return !o.address; }).length;
+
+    el.innerHTML =
+      '<div class="stat"><div class="label">Orders this session</div><div class="value num">'+list.length+'</div></div>' +
+      '<div class="stat"><div class="label">Items sold</div><div class="value num">'+items+'</div></div>' +
+      '<div class="stat"><div class="label">Revenue</div><div class="value num">'+fmtMoney(revenue)+'</div></div>' +
+      '<div class="stat'+((missingPhone||missingAddr)?" attn":"")+'"><div class="label">Missing phone / address</div><div class="value num">'+missingPhone+' / '+missingAddr+'</div></div>';
+  }
+
+  function renderLiveSessionTable(){
+    var el = document.getElementById("liveSessionTablePanel");
+    if(!el) return;
+    if(!state.liveSession){ el.innerHTML=""; return; }
+    var list = liveSessionOrders().slice().sort(function(a,b){ return new Date(b.order_date)-new Date(a.order_date); });
+    var rowsHtml = list.map(function(o){
+      var meta = STATUS_META[o.status]||{label:o.status,group:"neutralst"};
+      var qty = o.items.reduce(function(s,it){ return s+it.qty; },0);
+      var flags = [];
+      if(!o.phone) flags.push('<span class="badge" style="background:var(--pending-bg);color:var(--pending);border-color:var(--pending-border)">No phone</span>');
+      if(!o.address) flags.push('<span class="badge" style="background:var(--pending-bg);color:var(--pending);border-color:var(--pending-border)">No address</span>');
+      return '<tr class="clickable" data-open-order="'+o.id+'">' +
+        '<td class="cell-code">'+escapeHtml(o.order_code)+'</td>' +
+        '<td class="cell-cust"><div class="name">'+escapeHtml(o.customer_name||"—")+'</div><div class="sub">'+escapeHtml(o.phone||"")+'</div></td>' +
+        '<td class="num">'+qty+'</td>' +
+        '<td class="num">'+fmtMoney(o.total_amount!=null?o.total_amount:computeTotal(o))+'</td>' +
+        '<td><span class="badge" style="background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)">'+meta.label+'</span></td>' +
+        '<td>'+(flags.join(" ")||'<span style="color:var(--text-faint)">—</span>')+'</td>' +
+      '</tr>';
+    }).join("");
+
+    el.innerHTML =
+      '<div class="panel">' +
+        '<div class="panel-head"><h3>Orders this session</h3><span class="sub">'+list.length+' order(s) · click a row to open it, confirm status, or fill in missing info</span></div>' +
+        '<div class="table-scroll"><table><thead><tr><th>Order code</th><th>Customer</th><th>Qty</th><th>Total</th><th>Status</th><th>Flags</th></tr></thead>' +
+        '<tbody>'+(rowsHtml||'')+'</tbody></table></div>' +
+        (list.length?'':'<div class="empty-state"><div>No orders captured yet this session — use the form above.</div></div>') +
+      '</div>';
+
+    el.querySelectorAll("[data-open-order]").forEach(function(tr){
+      tr.addEventListener("click", function(){ openDetail(tr.getAttribute("data-open-order")); });
+    });
+  }
+
+  function renderLiveEntryForm(){
+    var el = document.getElementById("liveEntryFormPanel");
+    if(!el) return;
+    if(!state.liveSession){ el.innerHTML=""; return; }
+
+    var catalog = catalogProducts();
+    var productOptionsDatalist = catalog.map(function(p){ return '<option value="'+escapeHtml(p.name)+'">'; }).join("");
+
+    el.innerHTML =
+      '<div class="panel">' +
+        '<div class="panel-head"><h3>Quick entry</h3><span class="sub">Type or scan, press Enter to capture — repeat entries matching the same phone (or name) merge into one order</span></div>' +
+        '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">' +
+          '<div class="row2">' +
+            '<div class="field"><label>Customer name / handle</label><input id="le_customer" type="text" placeholder="e.g. Nguyen Thi Lan" autocomplete="off"></div>' +
+            '<div class="field"><label>Phone (preferred match key)</label><input id="le_phone" type="text" placeholder="09xx xxx xxx" autocomplete="off" inputmode="tel"></div>' +
+          '</div>' +
+          '<div class="field"><label>Address (optional — can fill in later)</label><input id="le_address" type="text" placeholder="Street, district, city" autocomplete="off"></div>' +
+          '<div class="row2">' +
+            '<div class="field"><label>Product (type to search or scan barcode)</label><input id="le_product" type="text" list="liveProductList" autocomplete="off" placeholder="e.g. Bonita Top, or scan barcode"></div>' +
+            '<div class="field"><label>Variant</label><select id="le_variant"><option>—</option></select></div>' +
+          '</div>' +
+          '<div class="row2">' +
+            '<div class="field"><label>Qty</label><input id="le_qty" type="number" min="1" value="1"></div>' +
+            '<div class="field"><label>Unit price</label><input id="le_price" type="number" min="0" placeholder="auto-filled from catalog"></div>' +
+          '</div>' +
+          '<datalist id="liveProductList">'+productOptionsDatalist+'</datalist>' +
+          '<div style="display:flex;gap:10px">' +
+            '<button type="button" class="btn btn-primary" id="btnLiveSubmit">+ Add &amp; next (Enter)</button>' +
+            '<button type="button" class="btn btn-ghost" id="btnLiveNewCustomer">New customer</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    function resolveAndFillProduct(){
+      var text = document.getElementById("le_product").value;
+      var resolved = resolveLiveProduct(text);
+      var variantSel = document.getElementById("le_variant");
+      var priceInput = document.getElementById("le_price");
+      if(resolved){
+        if(resolved.product.variants){
+          variantSel.innerHTML = resolved.product.variants.map(function(v){ return '<option value="'+v+'"'+(v===resolved.variant?" selected":"")+'>'+v+'</option>'; }).join("");
+          variantSel.disabled = false;
+        } else {
+          variantSel.innerHTML = '<option>—</option>';
+          variantSel.disabled = true;
+        }
+        if(!priceInput.value) priceInput.value = resolved.price;
+      }
+    }
+
+    document.getElementById("le_product").addEventListener("change", resolveAndFillProduct);
+    document.getElementById("le_product").addEventListener("blur", resolveAndFillProduct);
+
+    ["le_customer","le_phone","le_address","le_product","le_variant","le_qty","le_price"].forEach(function(id){
+      document.getElementById(id).addEventListener("keydown", function(e){
+        if(e.key==="Enter"){ e.preventDefault(); submitLiveEntry(); }
+      });
+    });
+
+    document.getElementById("btnLiveSubmit").addEventListener("click", submitLiveEntry);
+    document.getElementById("btnLiveNewCustomer").addEventListener("click", function(){
+      document.getElementById("le_customer").value = "";
+      document.getElementById("le_phone").value = "";
+      document.getElementById("le_address").value = "";
+      document.getElementById("le_customer").focus();
+    });
+
+    setTimeout(function(){ var c=document.getElementById("le_customer"); if(c) c.focus(); }, 30);
+  }
+
+  async function submitLiveEntry(){
+    if(!state.liveSession){ toast("Start a live session first"); return; }
+    var custEl = document.getElementById("le_customer");
+    var phoneEl = document.getElementById("le_phone");
+    var addrEl = document.getElementById("le_address");
+    var prodEl = document.getElementById("le_product");
+    var variantEl = document.getElementById("le_variant");
+    var qtyEl = document.getElementById("le_qty");
+    var priceEl = document.getElementById("le_price");
+    if(!custEl || !prodEl) return;
+
+    var name = custEl.value.trim();
+    var phone = phoneEl.value.trim();
+    var address = addrEl.value.trim();
+    if(!name && !phone){ toast("Enter at least a customer name or phone number"); custEl.focus(); return; }
+
+    var resolved = resolveLiveProduct(prodEl.value);
+    if(!resolved){ toast("Product not recognized — pick from the list or scan a known barcode"); prodEl.focus(); return; }
+
+    var variant = resolved.product.variants ? (variantEl.value||resolved.product.variants[0]) : null;
+    var qty = parseFloat(qtyEl.value)||1;
+    var price = parseFloat(priceEl.value);
+    if(isNaN(price)) price = resolved.price;
+
+    var item = {product:resolved.product.name, variant:variant, qty:qty, price:price};
+    var ses = state.liveSession;
+    var target = findLiveMergeTarget(phone, name);
+    var resultCode = "";
+
+    if(target){
+      var newItems = target.items.concat([item]);
+      var newTotal = newItems.reduce(function(s,it){ return s+it.qty*it.price; },0) + (target.shipping_fee||0);
+      var newPhone = target.phone || phone;
+      var newAddr = target.address || address;
+      target.items = newItems; target.total_amount = newTotal; target.phone = newPhone; target.address = newAddr;
+      if(db && ordersCol){
+        try{
+          await ordersCol.doc(target.id).update({items:newItems, total_amount:newTotal, phone:newPhone, address:newAddr});
+        }catch(e){ console.warn("live entry merge failed", e); toast("Could not add to the order — please try again"); return; }
+      }
+      resultCode = target.order_code;
+      toast("Added "+item.product+" to order "+resultCode);
+    } else {
+      var preview = nextOrderCode(ses.market);
+      var now = new Date().toISOString();
+      var order = {
+        order_code: preview.code, market: ses.market, period: preview.period, order_date: now,
+        customer_name: name || "(no name)", phone: phone, address: address,
+        channel: ses.channel, order_type: "Live", pic: state.user?state.user.name:"—",
+        streamer: ses.streamer||"", carrier: ses.carrier, store_code: needsStoreCode(ses.carrier)?ses.storeCode:"",
+        tracking_number:"", restocked:false, status:"New", note:"",
+        items:[item], shipping_fee: SHIPPING_FEE_DEFAULT,
+        status_history:[{status:"New", at:now, by: state.user?state.user.name:"—"}],
+        live_session_id: ses.id
+      };
+      order.total_amount = computeTotal(order);
+      if(db && ordersCol){
+        try{
+          var ref = await ordersCol.add(order);
+          if(!state.orders.some(function(o){ return o.id===ref.id; })) state.orders.unshift(Object.assign({}, order, {id:ref.id}));
+        }catch(e){ console.warn("live entry create failed", e); toast("Could not create the order — please try again"); return; }
+      } else {
+        order.id = uid();
+        state.orders.unshift(order);
+      }
+      resultCode = order.order_code;
+      logAction("OrderCreated", "Live entry · "+item.product, order.order_code);
+      toast("Order "+resultCode+" created");
+    }
+
+    prodEl.value = "";
+    if(variantEl){ variantEl.innerHTML = '<option>—</option>'; }
+    qtyEl.value = 1;
+    priceEl.value = "";
+    renderLiveStatsRow();
+    renderLiveSessionTable();
+    prodEl.focus();
+  }
+
+  function renderLiveEntry(){
+    var panel = document.getElementById("panel-live-entry");
+    if(!panel) return;
+    var sid = state.liveSession ? state.liveSession.id : null;
+    var firstBuild = (_liveEntrySessionIdRendered !== sid) || !panel.firstChild;
+
+    if(firstBuild){
+      panel.innerHTML =
+        '<div id="liveSessionBar" style="margin-bottom:16px"></div>' +
+        '<div class="stats" id="liveStatsRow" style="margin-bottom:16px"></div>' +
+        '<div id="liveEntryFormPanel" style="margin-bottom:16px"></div>' +
+        '<div id="liveSessionTablePanel"></div>';
+      _liveEntrySessionIdRendered = sid;
+      renderLiveSessionBar();
+      renderLiveEntryForm();
+    }
+    if(state.liveSession){
+      renderLiveStatsRow();
+      renderLiveSessionTable();
+    } else {
+      var statsEl = document.getElementById("liveStatsRow");
+      var tableEl = document.getElementById("liveSessionTablePanel");
+      if(statsEl) statsEl.innerHTML = "";
+      if(tableEl) tableEl.innerHTML = "";
+    }
+  }
+
+
   /* ============================================================
      INVENTORY TAB
   ============================================================ */
@@ -3910,6 +4320,11 @@
     try{
       var saved = JSON.parse(localStorage.getItem("qt_order_desk_dismissed")||"[]");
       if(Array.isArray(saved)) state.dismissedBanners = saved;
+    }catch(e){}
+
+    try{
+      var savedSession = JSON.parse(localStorage.getItem("qt_live_session")||"null");
+      if(savedSession && savedSession.id) state.liveSession = savedSession;
     }catch(e){}
 
     document.getElementById("todayChip").textContent = new Date().toLocaleDateString("en-US", {weekday:"long", day:"2-digit", month:"short", year:"numeric"});
