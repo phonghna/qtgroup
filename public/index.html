@@ -1161,7 +1161,7 @@
   var TAB_ACCESS = {
     Admin:   ["dashboard","alerts","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","reconciliation","channels","users"],
     Manager: ["dashboard","alerts","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","reconciliation"],
-    CS:      ["live-entry","orders","customers","inventory","returns","streamers"],
+    CS:      ["dashboard","live-entry","orders","customers","inventory","returns","streamers"],
     Packing: ["orders","inventory","purchase-orders","fulfillment","returns"]
   };
   function myTabs(){ return state.user ? (TAB_ACCESS[state.user.role]||["orders"]) : ["orders"]; }
@@ -1185,6 +1185,16 @@
     vi: {
       "nav.dashboard":"Tổng quan",
       "nav.alerts":"Cảnh báo",
+      "dash.flat":"ngang","dash.title":"Tổng quan","dash.titleWithRevenue":"Tháng này {rev} từ {n} đơn",
+      "dash.subtitle":"Hôm nay {today} · dự phóng cả tháng","dash.vsLastMonth":"so với tháng trước",
+      "dash.ordersToday":"Đơn hôm nay","dash.pendingPack":"Chờ đóng hàng","dash.shipping":"đang giao",
+      "dash.grossProfit":"Lãi gộp tháng (ước)","dash.costMissing":"Thiếu giá vốn","dash.costCoverage":"giá vốn mới phủ {pct}% doanh thu",
+      "dash.cashBalance":"Số dư sổ quỹ","dash.cashInOut":"tháng này vào {in} · ra {out}",
+      "dash.lostThisMonth":"Huỷ / hoàn tháng này","dash.ofOrders":"số đơn",
+      "dash.buyersThisMonth":"Khách mua tháng này","dash.repeatCustomers":"khách quen",
+      "dash.orders":"đơn","dash.revenue30":"Doanh thu 30 ngày","dash.revenue30sub":"Đơn hợp lệ (trừ huỷ, hoàn, dừng, lỗi), gồm phí ship",
+      "dash.todo":"Việc cần làm ngay","dash.liveToday":"Live hôm nay","dash.liveTodayEmpty":"Không có ca live nào trong lịch hôm nay.",
+      "dash.recentActivity":"Hoạt động gần đây","dash.recentActivityEmpty":"Chưa có thay đổi nào từ app.",
       "alerts.title":"{n} việc cần xử lý","alerts.subtitle":"Tự tính lại mỗi khi dữ liệu thay đổi. Bấm “Mở” để đến đúng chỗ xử lý.",
       "alerts.none":"Không có cảnh báo nào.","alerts.open":"Mở →","alerts.viewAll":"Xem tất cả cảnh báo →","alerts.todo":"Việc cần làm ngay",
       "alert.negStock.t":"{n} mã đang âm kho","alert.negStock.d":"{list}. Tạo phiếu nhập hàng (hoặc kiểm kê) để tồn đúng lại.",
@@ -1263,6 +1273,16 @@
     en: {
       "nav.dashboard":"Dashboard",
       "nav.alerts":"Alerts",
+      "dash.flat":"flat","dash.title":"Overview","dash.titleWithRevenue":"This month: {rev} from {n} orders",
+      "dash.subtitle":"Today {today} · full-month projection","dash.vsLastMonth":"vs. last month",
+      "dash.ordersToday":"Orders today","dash.pendingPack":"Awaiting packing","dash.shipping":"shipping",
+      "dash.grossProfit":"Gross profit (month, est.)","dash.costMissing":"Cost price missing","dash.costCoverage":"cost price covers {pct}% of revenue",
+      "dash.cashBalance":"Cash ledger balance","dash.cashInOut":"this month in {in} · out {out}",
+      "dash.lostThisMonth":"Cancelled / returned this month","dash.ofOrders":"of orders",
+      "dash.buyersThisMonth":"Buyers this month","dash.repeatCustomers":"repeat customers",
+      "dash.orders":"orders","dash.revenue30":"Revenue, last 30 days","dash.revenue30sub":"Valid orders only (excl. cancelled, returned, stopped, error), incl. shipping fee",
+      "dash.todo":"Needs attention now","dash.liveToday":"Live today","dash.liveTodayEmpty":"No live sessions scheduled today.",
+      "dash.recentActivity":"Recent activity","dash.recentActivityEmpty":"No changes from the app yet.",
       "alerts.title":"{n} items need attention","alerts.subtitle":"Recalculated whenever data changes. Click “Open” to jump to where it needs handling.",
       "alerts.none":"No alerts right now.","alerts.open":"Open →","alerts.viewAll":"View all alerts →","alerts.todo":"Needs attention now",
       "alert.negStock.t":"{n} SKU(s) have negative stock","alert.negStock.d":"{list}. Create a receiving PO (or a stocktake) to correct the count.",
@@ -1444,6 +1464,12 @@
   function fmtMoney(n){
     n = Math.round(n||0);
     return "NT$" + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  // Plain locale-formatted integer (no currency prefix), used for KPI
+  // counts on the Dashboard/Alerts — matches PNP's fm() helper.
+  function fm2(n){
+    n = Math.round(n||0);
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
   function fmtDate(iso){
     if(!iso) return "—";
@@ -5466,81 +5492,129 @@
     badge.textContent = highCount;
   }
 
+  function dashMonthAgg(monthStr, mine){
+    var rows = state.orders.filter(function(o){ return mine.indexOf(o.market)>=0 && (o.order_date||"").slice(0,7)===monthStr; });
+    var valid = rows.filter(function(o){ return !CUST_LOST[o.status]; });
+    var rev = 0, cogs = 0, covNum = 0, covDen = 0;
+    valid.forEach(function(o){
+      rev += (o.total_amount!=null ? o.total_amount : computeTotal(o));
+      (o.items||[]).forEach(function(it){
+        var row = orderItemInventory(it);
+        var lineRev = (it.qty||0)*(it.price||0);
+        covDen += lineRev;
+        if(row && row.cost_price>0){ cogs += (it.qty||0)*row.cost_price; covNum += lineRev; }
+      });
+    });
+    var lost = rows.filter(function(o){ return CUST_BOOM[o.status]; }).length;
+    return { n: rows.length, nv: valid.length, rev: rev, cogs: cogs, gp: rev-cogs, cov: covDen?covNum/covDen:0, lost: lost };
+  }
+
+  function dashRev30Svg(mine){
+    var days = [];
+    for(var i=29;i>=0;i--) days.push(addDaysStr(todayStr(), -i));
+    var byDay = {};
+    state.orders.forEach(function(o){
+      if(CUST_LOST[o.status]) return;
+      if(mine.indexOf(o.market)<0) return;
+      var d = (o.order_date||"").slice(0,10);
+      if(days.indexOf(d)<0) return;
+      byDay[d] = (byDay[d]||0) + (o.total_amount!=null?o.total_amount:computeTotal(o));
+    });
+    var W=680, H=220, pl=50, pb=24, pt=10;
+    var mx = Math.max.apply(null, days.map(function(d){ return byDay[d]||0; }).concat([1]));
+    var bw = (W-pl)/30;
+    var grid = "";
+    for(var k=0;k<=3;k++){
+      var y = H-pb-(H-pb-pt)*k/3;
+      grid += '<line x1="'+pl+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="var(--border)"/>'+
+        '<text x="'+(pl-6)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="var(--text-muted)">'+fmtMoneyShort(mx*k/3)+'</text>';
+    }
+    var today = todayStr();
+    var bars = "";
+    days.forEach(function(d,i){
+      var v = byDay[d]||0;
+      var h = (H-pb-pt)*v/mx;
+      bars += '<rect x="'+(pl+i*bw+2).toFixed(1)+'" y="'+(H-pb-h).toFixed(1)+'" width="'+Math.max(1,bw-4).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2" fill="'+(d===today?'var(--accent)':'var(--ac2)')+'"><title>'+d+': '+fmtMoney(v)+'</title></rect>';
+      if(i%5===4) bars += '<text x="'+(pl+i*bw+bw/2).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" fill="var(--text-muted)">'+d.slice(8)+'/'+d.slice(5,7)+'</text>';
+    });
+    return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:220px" role="img" aria-label="Revenue, last 30 days">'+grid+bars+'</svg>';
+  }
+
   function renderDashboard(){
     var mine = myMarkets();
-    var scoped = dashScopedOrders();
-    var revenue = scoped.reduce(function(s,o){ return s+(o.total_amount!=null?o.total_amount:computeTotal(o)); },0);
-    var hasRange = !!(state.dashDateFrom || state.dashDateTo);
+    var today = todayStr();
+    var cm = today.slice(0,7);
+    var pm = addDaysStr(cm+"-01", -1).slice(0,7);
+    var c = dashMonthAgg(cm, mine), p = dashMonthAgg(pm, mine);
+    var to = state.orders.filter(function(o){ return mine.indexOf(o.market)>=0 && o.order_date===today; });
+    var tv = to.filter(function(o){ return !CUST_LOST[o.status]; });
+    var dd = +today.slice(8);
+    var pd = new Date(+pm.slice(0,4), +pm.slice(5,7), 0).getDate();
+    var pr = dd ? c.rev/dd*pd : 0;
+    function ch(a,b){
+      if(!b) return "";
+      if(Math.abs(a/b-1)<0.01) return '<span style="color:var(--text-muted)">≈ '+t("dash.flat")+'</span>';
+      var up = a>=b;
+      return '<span style="color:var(--'+(up?"good":"critical")+')">'+(up?"▲":"▼")+' '+Math.abs(Math.round((a/b-1)*100))+'%</span>';
+    }
+    var fin = canManageFinance();
+    var cm01 = cm+"-01";
+    var allCust = buildCustomerIndex();
+    var rep = allCust.filter(function(x){ return x.last>=cm01; });
+    var repN = rep.filter(function(x){ return x.nValid>=2; }).length;
+    var pendingPack = state.orders.filter(function(o){ return mine.indexOf(o.market)>=0 && ["Checked","Ready_To_Ship"].indexOf(o.status)>=0; }).length;
+    var shippingCount = state.orders.filter(function(o){ return mine.indexOf(o.market)>=0 && o.status==="Shipping"; }).length;
+    var alerts = computeAlerts();
 
-    var byMarket = {};
-    mine.forEach(function(k){ byMarket[k]=0; });
-    scoped.forEach(function(o){ byMarket[o.market] = (byMarket[o.market]||0)+1; });
-    var maxMarket = Math.max.apply(null, Object.keys(byMarket).map(function(k){ return byMarket[k]; }).concat([1]));
-    var marketBars = mine.map(function(k){
-      var v = byMarket[k]||0;
-      return '<div class="bar-row"><div class="bl">'+marketLabel(k)+'</div><div class="bar-track"><div class="bar-fill" style="width:'+(v/maxMarket*100)+'%"></div></div><div class="bv num">'+v+'</div></div>';
-    }).join("");
+    var marketStripHtml = mine.map(function(k){
+      var v = state.orders.filter(function(o){ return o.market===k && (o.order_date||"").slice(0,7)===cm && !CUST_LOST[o.status]; });
+      var rev = v.reduce(function(s,o){ return s+(o.total_amount!=null?o.total_amount:computeTotal(o)); },0);
+      return {k:k, n:v.length, rev:rev};
+    });
+    var maxStripRev = Math.max.apply(null, marketStripHtml.map(function(x){ return x.rev; }).concat([1]));
+    var marketStrip = '<div class="grid-4" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:14px">'+
+      marketStripHtml.map(function(x){
+        return '<div class="stat"><div class="label">'+escapeHtml(marketLabel(x.k))+' · '+cm+'</div>'+
+          '<div class="value num" style="font-size:22px">'+fmtMoney(x.rev)+'</div><div class="sub">'+x.n+' '+t("dash.orders")+'</div>'+
+          '<div class="bar-track" style="margin-top:6px"><div class="bar-fill" style="width:'+(x.rev/maxStripRev*100)+'%"></div></div></div>';
+      }).join("")+'</div>';
 
-    var byStatus = {};
-    scoped.forEach(function(o){ byStatus[o.status]=(byStatus[o.status]||0)+1; });
-    var maxStatus = Math.max.apply(null, Object.keys(byStatus).map(function(k){ return byStatus[k]; }).concat([1]));
-    var statusBars = STATUS_ORDER.filter(function(s){ return byStatus[s]; }).map(function(s){
-      var v = byStatus[s];
-      var meta = STATUS_META[s];
-      return '<div class="bar-row"><div class="bl">'+statusLabel(s)+'</div><div class="bar-track"><div class="bar-fill" style="width:'+(v/maxStatus*100)+'%;background:var(--'+meta.group+')"></div></div><div class="bv num">'+v+'</div></div>';
-    }).join("");
-
-    var trend = dashTrendData(scoped);
-    var metricLabel = TREND_METRICS.filter(function(m){ return m.key===state.dashMetric; })[0].label;
-    var metricChips = TREND_METRICS.map(function(m){
-      return '<button type="button" class="chip" data-dash-metric="'+m.key+'" aria-pressed="'+(state.dashMetric===m.key)+'">'+m.label+'</button>';
-    }).join("");
-    var rangeNote = trend.buckets.length
-      ? 'Grouped by '+trend.granularity+' · '+trend.buckets[0].label+' – '+trend.buckets[trend.buckets.length-1].label+(trend.granularity==="week"?" (week starting)":"")
-      : 'No data in the selected range yet.';
-
+    var heading = c.nv
+      ? t("dash.titleWithRevenue",{rev:fmtMoney(c.rev),n:fm2(c.nv)})
+      : t("dash.title");
     var panel = document.getElementById("panel-dashboard");
     panel.innerHTML =
-      '<div class="kpi-row">'+
-        '<div class="stat"><div class="label">Gross revenue</div><div class="value num">'+fmtMoney(revenue)+'</div><div class="sub">'+scoped.length+' non-cancelled orders · '+(hasRange?"selected range":currentPeriod().month)+'</div></div>'+
-        '<div class="stat"><div class="label">Order volume</div><div class="value num">'+scoped.length+'</div><div class="sub">across '+mine.length+' market(s) you can see</div></div>'+
+      '<div class="top"><div><h1>'+heading+'</h1><p class="sm" style="color:var(--text-muted)">'+
+        t("dash.subtitle",{today:fmtDate(today)})+' ≈ '+fmtMoney(pr)+' '+ch(pr,p.rev)+' '+t("dash.vsLastMonth")+
+        '</p></div><button class="btn btn-primary" id="dashNewOrderBtn">+ '+t("orders.newOrder")+'</button></div>'+
+      '<div class="stats" style="margin-top:14px">'+
+        '<div class="stat"><div class="label">'+t("dash.ordersToday")+'</div><div class="value num">'+fm2(to.length)+'</div><div class="sub">'+fmtMoney(tv.reduce(function(s,o){ return s+(o.total_amount!=null?o.total_amount:computeTotal(o)); },0))+'</div></div>'+
+        '<div class="stat"><div class="label">'+t("dash.pendingPack")+'</div><div class="value num">'+fm2(pendingPack)+'</div><div class="sub">'+fm2(shippingCount)+' '+t("dash.shipping")+'</div></div>'+
+        (fin
+          ? '<div class="stat"><div class="label">'+t("dash.grossProfit")+'</div><div class="value num">'+(c.cov>=0.5?fmtMoney(c.gp):t("dash.costMissing"))+'</div><div class="sub">'+t("dash.costCoverage",{pct:Math.round(c.cov*100)})+'</div></div>'+
+            '<div class="stat"><div class="label">'+t("dash.cashBalance")+'</div><div class="value num">'+fmtMoney(cashBalanceUpTo(today))+'</div><div class="sub">'+t("dash.cashInOut",{"in":fmtMoney(cashMonthAgg(cm).income),"out":fmtMoney(cashMonthAgg(cm).expense)})+'</div></div>'
+          : '<div class="stat"><div class="label">'+t("dash.lostThisMonth")+'</div><div class="value num">'+fm2(c.lost)+'</div><div class="sub">'+(c.n?Math.round(c.lost/c.n*100):0)+'% '+t("dash.ofOrders")+'</div></div>'+
+            '<div class="stat"><div class="label">'+t("dash.buyersThisMonth")+'</div><div class="value num">'+fm2(rep.length)+'</div><div class="sub">'+fm2(repN)+' '+t("dash.repeatCustomers")+'</div></div>')+
       '</div>'+
-      '<div class="panel">'+
-        '<div class="panel-head"><h3>Performance over time, by market</h3><span class="sub">See how an adjustment moved '+metricLabel.toLowerCase()+' for each market</span></div>'+
-        '<div class="trend-toolbar">'+
-          '<div class="date-range" id="dashDateRangeWrap">'+
-            '<input type="date" id="dashDateFromInput" aria-label="From date" value="'+escapeHtml(state.dashDateFrom)+'">'+
-            '<span class="dr-sep">–</span>'+
-            '<input type="date" id="dashDateToInput" aria-label="To date" value="'+escapeHtml(state.dashDateTo)+'">'+
-            '<button type="button" class="dr-clear" id="dashDateRangeClear" title="Clear date filter" aria-label="Clear date filter">'+
-              '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2"/></svg>'+
-            '</button>'+
-          '</div>'+
-          '<div class="trend-metrics">'+metricChips+'</div>'+
-          '<div class="trend-range-note">'+escapeHtml(rangeNote)+'</div>'+
+      marketStrip+
+      '<div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px">'+
+        '<div class="panel" style="padding:16px 18px"><h3 style="margin:0 0 4px">'+t("dash.revenue30")+'</h3><p class="sm" style="color:var(--text-muted);margin:0 0 8px">'+t("dash.revenue30sub")+'</p>'+dashRev30Svg(mine)+'</div>'+
+        '<div class="panel" style="padding:16px 18px"><h3 style="margin:0 0 4px">'+t("dash.todo")+'</h3>'+
+          (alerts.slice(0,5).map(alertCardHtml).join("")||'<p style="color:var(--text-muted)">'+t("alerts.none")+'</p>')+
+          (myTabs().indexOf("alerts")>=0 ? '<p><a href="#" data-goto-tab="alerts" class="sm">'+t("alerts.viewAll")+'</a></p>' : '')+
         '</div>'+
-        '<div class="trend-body">'+renderTrendSvg(trend, state.dashMetric, mine)+'</div>'+
-        '<div class="trend-legend">'+renderTrendLegend(trend, state.dashMetric, mine)+'</div>'+
       '</div>'+
-      '<div class="panel"><div class="panel-head"><h3>Order volume by market</h3></div><div style="padding:16px 18px"><div class="barchart">'+(marketBars||'<div class="empty-state">No orders yet.</div>')+'</div></div></div>'+
-      '<div class="panel"><div class="panel-head"><h3>Orders by status</h3><span class="sub">Snapshot across your visible markets</span></div><div style="padding:16px 18px"><div class="barchart">'+(statusBars||'<div class="empty-state">No orders yet.</div>')+'</div></div></div>';
+      '<div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px">'+
+        '<div class="panel" style="padding:16px 18px"><h3 style="margin:0 0 4px">'+t("dash.liveToday")+'</h3><p style="color:var(--text-muted)">'+t("dash.liveTodayEmpty")+'</p></div>'+
+        '<div class="panel" style="padding:16px 18px"><h3 style="margin:0 0 4px">'+t("dash.recentActivity")+'</h3><p class="sm" style="color:var(--text-muted)">'+t("dash.recentActivityEmpty")+'</p></div>'+
+      '</div>';
 
-    var dashDrWrap = document.getElementById("dashDateRangeWrap");
-    if(dashDrWrap) dashDrWrap.classList.toggle("active", hasRange);
-    document.getElementById("dashDateFromInput").addEventListener("change", function(e){
-      state.dashDateFrom = e.target.value; renderDashboard();
-    });
-    document.getElementById("dashDateToInput").addEventListener("change", function(e){
-      state.dashDateTo = e.target.value; renderDashboard();
-    });
-    document.getElementById("dashDateRangeClear").addEventListener("click", function(){
-      state.dashDateFrom = ""; state.dashDateTo = ""; renderDashboard();
-    });
-    panel.querySelectorAll("[data-dash-metric]").forEach(function(btn){
-      btn.addEventListener("click", function(){
-        state.dashMetric = btn.getAttribute("data-dash-metric");
-        renderDashboard();
-      });
+    wireAlertLinks(panel);
+    var newOrderBtn = document.getElementById("dashNewOrderBtn");
+    if(newOrderBtn) newOrderBtn.addEventListener("click", function(){
+      if(!can("canCreateOrder")){ toast("Your role (Packing) does not create orders"); return; }
+      renderCreateForm();
+      openDrawer(createDrawer);
     });
   }
 
