@@ -752,20 +752,20 @@
     <div class="toolbar">
       <div class="search">
         <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <input id="searchInput" type="text" placeholder="Search order code, customer, phone, product or barcode…" autocomplete="off">
+        <input id="searchInput" type="text" data-i18n-placeholder="orders.searchPlaceholder" placeholder="Search order code, customer, phone, product or barcode…" autocomplete="off">
       </div>
       <div class="date-range" id="dateRangeWrap">
         <input type="date" id="dateFromInput" aria-label="From date">
         <span class="dr-sep">–</span>
         <input type="date" id="dateToInput" aria-label="To date">
-        <button type="button" class="dr-clear" id="dateRangeClear" title="Clear date filter" aria-label="Clear date filter">
+        <button type="button" class="dr-clear" id="dateRangeClear" data-i18n-title="orders.clearDateFilter" data-i18n-aria-label="orders.clearDateFilter" title="Clear date filter" aria-label="Clear date filter">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2"/></svg>
         </button>
       </div>
       <div class="chips" id="statusChips"></div>
       <button class="btn btn-primary" id="btnNewOrder">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-        New order
+        <span data-i18n="orders.newOrder">New order</span>
       </button>
     </div>
     <div class="bulk-bar" id="bulkBar"></div>
@@ -775,16 +775,16 @@
           <thead>
             <tr>
               <th class="td-check"><input type="checkbox" id="selectAllOrders" aria-label="Select all filtered orders"></th>
-              <th>Order code</th>
-              <th>Date</th>
-              <th>Mkt</th>
-              <th>Customer</th>
-              <th>Channel</th>
-              <th>Streamer</th>
-              <th>Qty</th>
-              <th>Total</th>
-              <th>Status</th>
-              <th>PIC</th>
+              <th data-i18n="orders.colOrderCode">Order code</th>
+              <th data-i18n="orders.colDate">Date</th>
+              <th data-i18n="orders.colMkt">Mkt</th>
+              <th data-i18n="orders.colCustomer">Customer</th>
+              <th data-i18n="orders.colChannel">Channel</th>
+              <th data-i18n="orders.colStreamer">Streamer</th>
+              <th data-i18n="orders.colQty">Qty</th>
+              <th data-i18n="orders.colTotal">Total</th>
+              <th data-i18n="orders.colStatus">Status</th>
+              <th data-i18n="orders.colPic">PIC</th>
             </tr>
           </thead>
           <tbody id="ordersBody"></tbody>
@@ -792,7 +792,7 @@
       </div>
       <div id="emptyState" class="empty-state" style="display:none">
         <svg viewBox="0 0 24 24" fill="none"><path d="M3 8L12 3l9 5-9 5-9-5Z" stroke="currentColor" stroke-width="1.4"/><path d="M3 8v8l9 5 9-5V8" stroke="currentColor" stroke-width="1.4"/></svg>
-        <div id="emptyText">No orders match the current filters.</div>
+        <div id="emptyText" data-i18n="orders.emptyFiltered">No orders match the current filters.</div>
       </div>
     </div>
   </div>
@@ -1032,6 +1032,20 @@
     Error:         {label:"Error",           group:"critical"}
   };
   var STATUS_ORDER = ["New","Checked","Ready_To_Ship","Shipping","Received","Reconfirm","No_Stock","Schedule","Return","Cancel","Stop","Error"];
+  function statusLabel(key){
+    var dictKey = "status."+key;
+    var dict = I18N[state.lang] || I18N.vi;
+    if(Object.prototype.hasOwnProperty.call(dict, dictKey)) return dict[dictKey];
+    if(Object.prototype.hasOwnProperty.call(I18N.en, dictKey)) return I18N.en[dictKey];
+    return (STATUS_META[key]||{}).label || key;
+  }
+  function marketLabel(key){
+    var dictKey = "market."+key;
+    var dict = I18N[state.lang] || I18N.vi;
+    if(Object.prototype.hasOwnProperty.call(dict, dictKey)) return dict[dictKey];
+    if(Object.prototype.hasOwnProperty.call(I18N.en, dictKey)) return I18N.en[dictKey];
+    return (MARKET_BY_KEY[key]||{}).name || key;
+  }
 
   var TRANSITIONS = {
     New:           ["Checked","Reconfirm","No_Stock","Cancel","Error"],
@@ -1163,7 +1177,38 @@
       "shell.footer":"Demo nội bộ · dữ liệu minh hoạ, đồng bộ theo thời gian thực giữa mọi người đang xem trang này",
       "shell.langToggle":"Ngôn ngữ",
       "shell.resetting":"Đang đặt lại…",
-      "shell.resetConfirm":"Xác nhận — xoá & tạo lại dữ liệu?"
+      "shell.resetConfirm":"Xác nhận — xoá & tạo lại dữ liệu?",
+
+      "market.VN":"Việt Nam","market.PH":"Philippines","market.TL":"Thái Lan","market.IN":"Indonesia",
+
+      "status.New":"Mới","status.Checked":"Đã kiểm","status.Ready_To_Ship":"Đã đóng","status.Shipping":"Đang giao",
+      "status.Received":"Đã nhận","status.Reconfirm":"Xác nhận lại","status.No_Stock":"Hết hàng","status.Schedule":"Đã lên lịch",
+      "status.Cancel":"Đã huỷ","status.Return":"Đã hoàn","status.Stop":"Tạm dừng","status.Error":"Lỗi",
+
+      "postatus.Draft":"Nháp","postatus.Sent":"Đã gửi","postatus.Partially Received":"Nhận một phần",
+      "postatus.Received":"Đã nhận","postatus.Cancelled":"Đã huỷ",
+
+      "orders.allStatuses":"Tất cả trạng thái",
+      "orders.searchPlaceholder":"Tìm mã đơn, khách hàng, SĐT, sản phẩm hoặc mã vạch…",
+      "orders.clearDateFilter":"Xoá bộ lọc ngày",
+      "orders.newOrder":"Tạo đơn mới",
+      "orders.colOrderCode":"Mã đơn","orders.colDate":"Ngày","orders.colMkt":"TT","orders.colCustomer":"Khách hàng",
+      "orders.colChannel":"Kênh","orders.colStreamer":"Streamer","orders.colQty":"SL","orders.colTotal":"Tổng tiền",
+      "orders.colStatus":"Trạng thái","orders.colPic":"Phụ trách",
+      "orders.emptyFiltered":"Không có đơn nào khớp với bộ lọc hiện tại.",
+      "orders.emptyNone":"Chưa có đơn hàng nào — tạo đơn đầu tiên để bắt đầu.",
+      "orders.statTotalOrders":"Tổng đơn hàng","orders.statRevenue":"Doanh thu","orders.statCompletionRate":"Tỷ lệ hoàn tất",
+      "orders.statNeedsAttention":"Cần chú ý","orders.marketAll":"Tất cả",
+      "orders.clearSelection":"Bỏ chọn","orders.changeStatus":"Đổi trạng thái",
+      "orders.moveTo":"Chuyển sang ",
+      "orders.noBulkTransition":"Không có thao tác chuyển trạng thái hàng loạt nào khả dụng từ “",
+      "orders.forYourRole":"” với quyền của bạn.",
+      "orders.noFurtherRole":"Vai trò của bạn không thể thay đổi thêm trạng thái của đơn này.",
+      "orders.finalStatus":"Trạng thái cuối cùng — không còn chuyển tiếp.",
+      "users.allMarkets":"Tất cả thị trường",
+      "orders.statMarketsUnit":" thị trường · ",
+      "orders.statReceived":" đã nhận",
+      "orders.needsAttentionSub":"Mới · xác nhận lại · hết hàng"
     },
     en: {
       "nav.dashboard":"Dashboard",
@@ -1189,7 +1234,38 @@
       "shell.footer":"Internal demo · illustrative data, synced in realtime between everyone viewing this page",
       "shell.langToggle":"Language",
       "shell.resetting":"Resetting…",
-      "shell.resetConfirm":"Confirm — wipe & reseed?"
+      "shell.resetConfirm":"Confirm — wipe & reseed?",
+
+      "market.VN":"Vietnam","market.PH":"Philippines","market.TL":"Thailand","market.IN":"Indonesia",
+
+      "status.New":"New","status.Checked":"Checked","status.Ready_To_Ship":"Ready to Ship","status.Shipping":"Shipping",
+      "status.Received":"Received","status.Reconfirm":"Needs Reconfirm","status.No_Stock":"Out of Stock","status.Schedule":"Scheduled",
+      "status.Cancel":"Cancelled","status.Return":"Returned","status.Stop":"Stopped","status.Error":"Error",
+
+      "postatus.Draft":"Draft","postatus.Sent":"Sent","postatus.Partially Received":"Partially received",
+      "postatus.Received":"Received","postatus.Cancelled":"Cancelled",
+
+      "orders.allStatuses":"All statuses",
+      "orders.searchPlaceholder":"Search order code, customer, phone, product or barcode…",
+      "orders.clearDateFilter":"Clear date filter",
+      "orders.newOrder":"New order",
+      "orders.colOrderCode":"Order code","orders.colDate":"Date","orders.colMkt":"Mkt","orders.colCustomer":"Customer",
+      "orders.colChannel":"Channel","orders.colStreamer":"Streamer","orders.colQty":"Qty","orders.colTotal":"Total",
+      "orders.colStatus":"Status","orders.colPic":"PIC",
+      "orders.emptyFiltered":"No orders match the current filters.",
+      "orders.emptyNone":"No orders yet — create the first one to get started.",
+      "orders.statTotalOrders":"Total orders","orders.statRevenue":"Revenue","orders.statCompletionRate":"Completion rate",
+      "orders.statNeedsAttention":"Needs attention","orders.marketAll":"All",
+      "orders.clearSelection":"Clear selection","orders.changeStatus":"Change status",
+      "orders.moveTo":"Move to ",
+      "orders.noBulkTransition":"No bulk transition available from “",
+      "orders.forYourRole":"” for your role.",
+      "orders.noFurtherRole":"Your role cannot change this order’s status further.",
+      "orders.finalStatus":"Final status — no further transitions.",
+      "users.allMarkets":"All markets",
+      "orders.statMarketsUnit":" market(s) · ",
+      "orders.statReceived":" received",
+      "orders.needsAttentionSub":"New · reconfirm · out of stock"
     }
   };
   function getStoredLang(){
@@ -1217,6 +1293,12 @@
     });
     document.querySelectorAll("[data-i18n-title]").forEach(function(el){
       el.setAttribute("title", t(el.getAttribute("data-i18n-title")));
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(function(el){
+      el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder")));
+    });
+    document.querySelectorAll("[data-i18n-aria-label]").forEach(function(el){
+      el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria-label")));
     });
     document.querySelectorAll(".lang-switch button").forEach(function(btn){
       btn.classList.toggle("active", btn.getAttribute("data-lang")===state.lang);
@@ -1954,10 +2036,10 @@
     var el = document.getElementById("marketRow");
     var mine = myMarkets();
     var mineOrders = state.orders.filter(function(o){ return mine.indexOf(o.market)>=0; });
-    var html = '<button class="market-pill" role="tab" aria-pressed="'+(state.marketFilter==="ALL")+'" data-market="ALL">All <span class="count">'+mineOrders.length+'</span></button>';
+    var html = '<button class="market-pill" role="tab" aria-pressed="'+(state.marketFilter==="ALL")+'" data-market="ALL">'+t("orders.marketAll")+' <span class="count">'+mineOrders.length+'</span></button>';
     MARKETS.filter(function(m){ return mine.indexOf(m.key)>=0; }).forEach(function(m){
       var c = state.orders.filter(function(o){ return o.market===m.key; }).length;
-      html += '<button class="market-pill" role="tab" aria-pressed="'+(state.marketFilter===m.key)+'" data-market="'+m.key+'">'+m.name+' <span class="count">'+c+'</span></button>';
+      html += '<button class="market-pill" role="tab" aria-pressed="'+(state.marketFilter===m.key)+'" data-market="'+m.key+'">'+marketLabel(m.key)+' <span class="count">'+c+'</span></button>';
     });
     el.innerHTML = html;
     el.querySelectorAll(".market-pill").forEach(function(btn){
@@ -1999,14 +2081,14 @@
 
     var el = document.getElementById("statsRow");
     el.innerHTML =
-      '<div class="stat"><div class="label">Total orders</div><div class="value num">'+total+'</div>'+
+      '<div class="stat"><div class="label">'+t("orders.statTotalOrders")+'</div><div class="value num">'+total+'</div>'+
         '<div class="distbar">'+distHtml+'</div></div>'+
-      '<div class="stat"><div class="label">Revenue</div><div class="value num">'+fmtMoney(revenue)+'</div>'+
-        '<div class="sub">'+myMarkets().length+' market(s) · '+currentPeriod().month+'</div></div>'+
-      '<div class="stat"><div class="label">Completion rate</div><div class="value num">'+completeRate+'%</div>'+
-        '<div class="sub">'+received+' / '+total+' received</div></div>'+
-      '<div class="stat'+(needsAction?" attn":"")+'"><div class="label">Needs attention</div><div class="value num">'+needsAction+'</div>'+
-        '<div class="sub">New · reconfirm · out of stock</div></div>';
+      '<div class="stat"><div class="label">'+t("orders.statRevenue")+'</div><div class="value num">'+fmtMoney(revenue)+'</div>'+
+        '<div class="sub">'+myMarkets().length+t("orders.statMarketsUnit")+currentPeriod().month+'</div></div>'+
+      '<div class="stat"><div class="label">'+t("orders.statCompletionRate")+'</div><div class="value num">'+completeRate+'%</div>'+
+        '<div class="sub">'+received+' / '+total+t("orders.statReceived")+'</div></div>'+
+      '<div class="stat'+(needsAction?" attn":"")+'"><div class="label">'+t("orders.statNeedsAttention")+'</div><div class="value num">'+needsAction+'</div>'+
+        '<div class="sub">'+t("orders.needsAttentionSub")+'</div></div>';
   }
 
   /* ============================================================
@@ -2015,13 +2097,13 @@
   function renderStatusChips(){
     var scoped = scopedOrders();
     var el = document.getElementById("statusChips");
-    var html = '<button class="chip" aria-pressed="'+(state.statusFilter==="ALL")+'" data-status="ALL">All statuses</button>';
+    var html = '<button class="chip" aria-pressed="'+(state.statusFilter==="ALL")+'" data-status="ALL">'+t("orders.allStatuses")+'</button>';
     STATUS_ORDER.forEach(function(s){
       var c = scoped.filter(function(o){ return o.status===s; }).length;
       if(!c) return;
       var meta = STATUS_META[s];
       html += '<button class="chip" aria-pressed="'+(state.statusFilter===s)+'" data-status="'+s+'">'+
-        '<span class="dot" style="background:var(--'+meta.group+')"></span>'+meta.label+' · '+c+'</button>';
+        '<span class="dot" style="background:var(--'+meta.group+')"></span>'+statusLabel(s)+' · '+c+'</button>';
     });
     el.innerHTML = html;
     el.querySelectorAll(".chip").forEach(function(btn){
@@ -2094,6 +2176,7 @@
 
     var lockStatus = lockedBulkStatus();
     var meta = STATUS_META[lockStatus] || {label:lockStatus, group:"neutralst"};
+    var metaLabel = statusLabel(lockStatus);
     var allowed = allowedStatuses();
     var nextStates = (TRANSITIONS[lockStatus]||[]).filter(function(s){
       if(allowed && allowed.indexOf(s)<0) return false;
@@ -2108,15 +2191,15 @@
       ? nextStates.map(function(s){
           var m = STATUS_META[s];
           var cls = (m.group==="critical") ? "btn-outline-critical" : "btn-ghost";
-          return '<button class="btn btn-sm '+cls+'" data-bulk-next="'+s+'"><span class="dot" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--'+m.group+');margin-right:6px"></span>Move to '+m.label+'</button>';
+          return '<button class="btn btn-sm '+cls+'" data-bulk-next="'+s+'"><span class="dot" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--'+m.group+');margin-right:6px"></span>'+t("orders.moveTo")+statusLabel(s)+'</button>';
         }).join("")
-      : '<span style="font-size:12.5px;color:var(--text-faint)">No bulk transition available from “'+meta.label+'” for your role.</span>';
+      : '<span style="font-size:12.5px;color:var(--text-faint)">'+t("orders.noBulkTransition")+metaLabel+t("orders.forYourRole")+'</span>';
 
     bar.setAttribute("data-show","true");
     bar.innerHTML =
-      '<span class="bulk-count">'+ids.length+' order(s) selected · all “'+meta.label+'”</span>'+
+      '<span class="bulk-count">'+ids.length+' order(s) selected · all “'+metaLabel+'”</span>'+
       '<div class="bulk-actions">'+actionsHtml+'</div>'+
-      '<button class="btn btn-ghost btn-sm" id="bulkClear">Clear selection</button>';
+      '<button class="btn btn-ghost btn-sm" id="bulkClear">'+t("orders.clearSelection")+'</button>';
 
     bar.querySelectorAll("[data-bulk-next]").forEach(function(btn){
       btn.addEventListener("click", function(){ applyBulkStatus(btn.getAttribute("data-bulk-next")); });
@@ -2141,8 +2224,8 @@
       }
       codes.push(o.order_code);
     }
-    logAction("BulkStatusChanged", codes.length+" order(s) → "+(STATUS_META[newStatus]||{label:newStatus}).label+" ("+codes.join(", ")+")", "");
-    toast("Moved "+codes.length+" order(s) to “"+(STATUS_META[newStatus]||{label:newStatus}).label+"”");
+    logAction("BulkStatusChanged", codes.length+" order(s) → "+statusLabel(newStatus)+" ("+codes.join(", ")+")", "");
+    toast("Moved "+codes.length+" order(s) to “"+statusLabel(newStatus)+"”");
     state.selectedIds = {};
     renderAll();
   }
@@ -2155,7 +2238,7 @@
     if(!list.length){
       body.innerHTML = "";
       empty.style.display = "block";
-      document.getElementById("emptyText").textContent = state.orders.length ? "No orders match the current filters." : "No orders yet — create the first one to get started.";
+      document.getElementById("emptyText").textContent = state.orders.length ? t("orders.emptyFiltered") : t("orders.emptyNone");
       renderBulkBar();
       syncSelectAllCheckbox();
       return;
@@ -2166,6 +2249,7 @@
     body.innerHTML = list.map(function(o){
       var meta = STATUS_META[o.status] || {label:o.status, group:"neutralst"};
       var qty = o.items.reduce(function(s,it){ return s+it.qty; },0);
+      var statusTxt = statusLabel(o.status);
       var total = o.total_amount!=null ? o.total_amount : computeTotal(o);
       var checked = !!state.selectedIds[o.id];
       var checkDisabled = lockStatus && o.status!==lockStatus && !checked;
@@ -2180,7 +2264,7 @@
         '<td class="num">'+qty+'</td>'+
         '<td class="num">'+fmtMoney(total)+'</td>'+
         '<td><span class="badge" style="background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)">'+
-          '<span class="dot" style="background:var(--'+meta.group+')"></span>'+meta.label+'</span></td>'+
+          '<span class="dot" style="background:var(--'+meta.group+')"></span>'+statusTxt+'</span></td>'+
         '<td>'+escapeHtml(o.pic)+'</td>'+
       '</tr>';
     }).join("");
@@ -2200,7 +2284,7 @@
           var o = state.orders.find(function(x){ return x.id===id; });
           if(lock && o && o.status!==lock){
             cb.checked = false;
-            toast("Only orders with the same status (“"+(STATUS_META[lock]||{label:lock}).label+"”) can be selected together");
+            toast("Only orders with the same status (“"+statusLabel(lock)+"”) can be selected together");
             return;
           }
           state.selectedIds[id] = true;
@@ -2235,6 +2319,7 @@
     var o = state.orders.find(function(x){ return x.id===id; });
     if(!o) return;
     var meta = STATUS_META[o.status] || {label:o.status, group:"neutralst"};
+    var metaLabel = statusLabel(o.status);
     var total = o.total_amount!=null ? o.total_amount : computeTotal(o);
     var subtotal = orderSubtotal(o);
 
@@ -2245,30 +2330,30 @@
     var hist = (o.status_history||[]).slice().sort(function(a,b){ return new Date(a.at)-new Date(b.at); });
     var stepHtml = hist.map(function(h){
       var m = STATUS_META[h.status]||{label:h.status};
-      return '<div class="step done"><div class="line"></div><div class="node"></div><div class="body"><div class="st">'+m.label+'</div><div class="ts">'+fmtDateTime(h.at)+' · '+escapeHtml(h.by||"—")+'</div></div></div>';
+      return '<div class="step done"><div class="line"></div><div class="node"></div><div class="body"><div class="st">'+statusLabel(h.status)+'</div><div class="ts">'+fmtDateTime(h.at)+' · '+escapeHtml(h.by||"—")+'</div></div></div>';
     }).join("");
 
     var allowed = allowedStatuses();
     var nextStates = (TRANSITIONS[o.status] || []).filter(function(s){ return !allowed || allowed.indexOf(s)>=0; });
     var transHtml = "";
     if(nextStates.length){
-      transHtml = '<div class="transition-group"><div class="tg-title">Change status</div><div class="transition-btns">' +
+      transHtml = '<div class="transition-group"><div class="tg-title">'+t("orders.changeStatus")+'</div><div class="transition-btns">' +
         nextStates.map(function(s){
           var m = STATUS_META[s];
           var cls = (m.group==="critical") ? "btn-outline-critical" : "btn-ghost";
-          return '<button class="btn btn-sm '+cls+'" data-next="'+s+'"><span class="dot" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--'+m.group+');margin-right:6px"></span>'+m.label+'</button>';
+          return '<button class="btn btn-sm '+cls+'" data-next="'+s+'"><span class="dot" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--'+m.group+');margin-right:6px"></span>'+statusLabel(s)+'</button>';
         }).join("") + '</div></div>';
     } else if(TRANSITIONS[o.status] && TRANSITIONS[o.status].length){
-      transHtml = '<div class="tg-title">Your role cannot change this order’s status further.</div>';
+      transHtml = '<div class="tg-title">'+t("orders.noFurtherRole")+'</div>';
     } else {
-      transHtml = '<div class="tg-title">Final status — no further transitions.</div>';
+      transHtml = '<div class="tg-title">'+t("orders.finalStatus")+'</div>';
     }
 
     document.getElementById("detailBody").innerHTML =
       '<div class="detail-summary">'+
         '<div class="code">'+escapeHtml(o.order_code)+'</div>'+
-        '<div class="meta">'+MARKET_BY_KEY[o.market].name+' · '+fmtDate(o.order_date)+' · '+escapeHtml(o.order_type)+'</div>'+
-        '<span class="badge" style="width:fit-content;background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)"><span class="dot" style="background:var(--'+meta.group+')"></span>'+meta.label+'</span>'+
+        '<div class="meta">'+marketLabel(o.market)+' · '+fmtDate(o.order_date)+' · '+escapeHtml(o.order_type)+'</div>'+
+        '<span class="badge" style="width:fit-content;background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)"><span class="dot" style="background:var(--'+meta.group+')"></span>'+metaLabel+'</span>'+
       '</div>'+
 
       '<dl class="kv">'+
@@ -2323,8 +2408,8 @@
     } else {
       renderAll();
     }
-    logAction("StatusChanged", (STATUS_META[oldStatus]||{label:oldStatus}).label+" → "+(STATUS_META[newStatus]||{label:newStatus}).label, o.order_code);
-    toast("Moved to “"+(STATUS_META[newStatus]||{label:newStatus}).label+"”");
+    logAction("StatusChanged", statusLabel(oldStatus)+" → "+statusLabel(newStatus), o.order_code);
+    toast("Moved to “"+statusLabel(newStatus)+"”");
     openDetail(id);
   }
 
@@ -2421,7 +2506,7 @@
     body.innerHTML =
       '<div class="detail-summary" style="margin-bottom:16px">'+
         '<div class="code">'+escapeHtml(o.order_code)+'</div>'+
-        '<div class="meta">'+MARKET_BY_KEY[o.market].name+' · '+escapeHtml(o.customer_name)+'</div>'+
+        '<div class="meta">'+marketLabel(o.market)+' · '+escapeHtml(o.customer_name)+'</div>'+
       '</div>'+
       '<div class="fieldset">'+
         '<div class="fs-title">Scan &amp; verify items <span class="pack-progress'+(allChecked?' done':'')+'" id="packProgress">'+checkedCount+' / '+o.items.length+' checked</span></div>'+
@@ -2516,7 +2601,7 @@
     var type = document.getElementById("f_type") ? document.getElementById("f_type").value : ORDER_TYPES[0];
 
     var marketOpts = MARKETS.filter(function(m){ return mine.indexOf(m.key)>=0; })
-      .map(function(m){ return '<option value="'+m.key+'"'+(m.key===market?" selected":"")+'>'+m.code+' — '+m.name+'</option>'; }).join("");
+      .map(function(m){ return '<option value="'+m.key+'"'+(m.key===market?" selected":"")+'>'+m.code+' — '+marketLabel(m.key)+'</option>'; }).join("");
     var channelSource = state.channels.length ? state.channels.map(function(c){ return c.name; }) : CHANNELS;
     var channelOpts = channelSource.map(function(c){ return '<option value="'+c+'">'+c+'</option>'; }).join("");
     var typeOpts = ORDER_TYPES.map(function(t){ return '<option value="'+t+'"'+(t===type?" selected":"")+'>'+t+'</option>'; }).join("");
@@ -2823,7 +2908,7 @@
       startedBy: state.user ? state.user.name : "—"
     };
     saveLiveSessionToStorage(state.liveSession);
-    logAction("LiveSessionStarted", state.liveSession.channel+" · "+MARKET_BY_KEY[state.liveSession.market].name, "");
+    logAction("LiveSessionStarted", state.liveSession.channel+" · "+marketLabel(state.liveSession.market), "");
     toast("Live session started");
     renderAll();
   }
@@ -2845,7 +2930,7 @@
     if(!ses){
       var mine = myMarkets();
       var marketOpts = MARKETS.filter(function(m){ return mine.indexOf(m.key)>=0; })
-        .map(function(m){ return '<option value="'+m.key+'">'+m.code+' — '+m.name+'</option>'; }).join("");
+        .map(function(m){ return '<option value="'+m.key+'">'+m.code+' — '+marketLabel(m.key)+'</option>'; }).join("");
       var channelSource = state.channels.length ? state.channels.map(function(c){ return c.name; }) : CHANNELS;
       var channelOpts = channelSource.map(function(c){ return '<option value="'+c+'">'+c+'</option>'; }).join("");
       var market0 = mine[0];
@@ -2944,7 +3029,7 @@
         '<td class="cell-cust"><div class="name">'+escapeHtml(o.customer_name||"—")+'</div><div class="sub">'+escapeHtml(o.phone||"")+'</div></td>' +
         '<td class="num">'+qty+'</td>' +
         '<td class="num">'+fmtMoney(o.total_amount!=null?o.total_amount:computeTotal(o))+'</td>' +
-        '<td><span class="badge" style="background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)">'+meta.label+'</span></td>' +
+        '<td><span class="badge" style="background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)">'+statusLabel(o.status)+'</span></td>' +
         '<td>'+(flags.join(" ")||'<span style="color:var(--text-faint)">—</span>')+'</td>' +
       '</tr>';
     }).join("");
@@ -3341,7 +3426,7 @@
         '<td class="num">'+fmtDate(o.order_date)+'</td>'+
         '<td style="font-size:12px;color:var(--text-faint)">'+escapeHtml(items)+'</td>'+
         '<td class="num">'+fmtMoney(o.total_amount!=null?o.total_amount:computeTotal(o))+'</td>'+
-        '<td><span class="badge" style="background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)">'+meta.label+'</span></td>'+
+        '<td><span class="badge" style="background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)">'+statusLabel(o.status)+'</span></td>'+
       '</tr>';
     }).join("");
 
@@ -3351,7 +3436,7 @@
     document.getElementById("customerBody").innerHTML =
       '<div class="detail-summary">'+
         '<div class="code">'+escapeHtml(c.name||"(no name)")+'</div>'+
-        '<div class="meta">'+escapeHtml(c.phone||"no phone on file")+' · '+Object.keys(c.markets).map(function(m){ return MARKET_BY_KEY[m]?MARKET_BY_KEY[m].name:m; }).join(", ")+'</div>'+
+        '<div class="meta">'+escapeHtml(c.phone||"no phone on file")+' · '+Object.keys(c.markets).map(function(m){ return MARKET_BY_KEY[m]?marketLabel(m):m; }).join(", ")+'</div>'+
         '<div style="margin-top:6px">'+(custSegBadges(c)||'<span style="color:var(--text-faint)">No segment yet</span>')+'</div>'+
       '</div>'+
       '<dl class="kv">'+
@@ -3461,6 +3546,13 @@
     Cancelled: {label:"Cancelled", group:"critical"}
   };
   function poStatusMeta(status){ return PO_STATUS_META[status] || {label:status, group:"neutralst"}; }
+  function poStatusLabel(status){
+    var dictKey = "postatus."+status;
+    var dict = I18N[state.lang] || I18N.vi;
+    if(Object.prototype.hasOwnProperty.call(dict, dictKey)) return dict[dictKey];
+    if(Object.prototype.hasOwnProperty.call(I18N.en, dictKey)) return I18N.en[dictKey];
+    return (PO_STATUS_META[status]||{}).label || status;
+  }
 
   function canManagePO(){ return !!(state.user && (state.user.role==="Admin" || state.user.role==="Manager")); }
   function canReceivePO(){ return !!(state.user && (state.user.role==="Admin" || state.user.role==="Manager" || state.user.role==="Packing")); }
@@ -3495,7 +3587,7 @@
         '<td class="num">'+qtyReceived+' / '+qtyOrdered+'</td>'+
         '<td class="num">'+fmtMoney(po.total_cost!=null?po.total_cost:poItemTotal(po))+'</td>'+
         '<td>'+(po.expected_date?fmtDate(po.expected_date):'—')+'</td>'+
-        '<td><span class="badge" style="background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)">'+meta.label+'</span></td>'+
+        '<td><span class="badge" style="background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)">'+poStatusLabel(po.status)+'</span></td>'+
       '</tr>';
     }).join("");
 
@@ -3709,7 +3801,7 @@
       '<div class="detail-summary">'+
         '<div class="code">'+escapeHtml(po.po_code)+'</div>'+
         '<div class="meta">'+escapeHtml(po.supplier)+' · created '+fmtDate(po.created_at)+(po.expected_date?' · expected '+fmtDate(po.expected_date):'')+'</div>'+
-        '<div style="margin-top:6px"><span class="badge" style="background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)">'+meta.label+'</span></div>'+
+        '<div style="margin-top:6px"><span class="badge" style="background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)">'+poStatusLabel(po.status)+'</span></div>'+
       '</div>'+
       '<dl class="kv">'+
         '<dt>Goods total</dt><dd>'+fmtMoney(po.items.reduce(function(s,it){ return s+it.qty_ordered*it.unit_cost; },0))+'</dd>'+
@@ -4232,7 +4324,7 @@
       var d = daysBetweenDates(x.date, new Date().toISOString().slice(0,10));
       var overdue = d > st.days;
       return '<tr>'+
-        '<td><b>'+escapeHtml(x.order.order_code)+'</b> <span class="sub">'+(MARKET_BY_KEY[x.order.market]?MARKET_BY_KEY[x.order.market].name:x.order.market)+'</span></td>'+
+        '<td><b>'+escapeHtml(x.order.order_code)+'</b> <span class="sub">'+(MARKET_BY_KEY[x.order.market]?marketLabel(x.order.market):x.order.market)+'</span></td>'+
         '<td class="num">'+fmtDate(x.date)+'</td>'+
         '<td class="num">'+fmtMoney(x.amount)+(x.partial?' <span class="sub">(part '+fmtMoney(x.partial)+')</span>':'')+'</td>'+
         '<td class="num" style="'+(overdue?'color:var(--critical)':'')+'">'+d+'</td>'+
@@ -5046,7 +5138,7 @@
       var d = vals.map(function(v,i){ return (i===0?"M":"L")+xAt(i).toFixed(1)+","+yAt(v).toFixed(1); }).join(" ");
       var dots = vals.map(function(v,i){
         var display = metric==="revenue" ? fmtMoney(v) : v;
-        return '<circle cx="'+xAt(i).toFixed(1)+'" cy="'+yAt(v).toFixed(1)+'" r="3" fill="'+color+'"><title>'+escapeHtml(MARKET_BY_KEY[m].name)+' · '+escapeHtml(buckets[i].label)+' · '+display+'</title></circle>';
+        return '<circle cx="'+xAt(i).toFixed(1)+'" cy="'+yAt(v).toFixed(1)+'" r="3" fill="'+color+'"><title>'+escapeHtml(marketLabel(m))+' · '+escapeHtml(buckets[i].label)+' · '+display+'</title></circle>';
       }).join("");
       linesHtml += '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'+dots;
     });
@@ -5062,7 +5154,7 @@
       var total = vals.reduce(function(s,v){ return s+v; },0);
       var display = metric==="revenue" ? fmtMoney(total) : total;
       var color = "var("+TREND_COLOR_SLOTS[mi%TREND_COLOR_SLOTS.length]+")";
-      return '<div class="trend-legend-item"><span class="dot" style="background:'+color+'"></span>'+escapeHtml(MARKET_BY_KEY[m].name)+' <span class="trend-legend-val num">'+display+'</span></div>';
+      return '<div class="trend-legend-item"><span class="dot" style="background:'+color+'"></span>'+escapeHtml(marketLabel(m))+' <span class="trend-legend-val num">'+display+'</span></div>';
     }).join("");
   }
 
@@ -5078,7 +5170,7 @@
     var maxMarket = Math.max.apply(null, Object.keys(byMarket).map(function(k){ return byMarket[k]; }).concat([1]));
     var marketBars = mine.map(function(k){
       var v = byMarket[k]||0;
-      return '<div class="bar-row"><div class="bl">'+MARKET_BY_KEY[k].name+'</div><div class="bar-track"><div class="bar-fill" style="width:'+(v/maxMarket*100)+'%"></div></div><div class="bv num">'+v+'</div></div>';
+      return '<div class="bar-row"><div class="bl">'+marketLabel(k)+'</div><div class="bar-track"><div class="bar-fill" style="width:'+(v/maxMarket*100)+'%"></div></div><div class="bv num">'+v+'</div></div>';
     }).join("");
 
     var byStatus = {};
@@ -5087,7 +5179,7 @@
     var statusBars = STATUS_ORDER.filter(function(s){ return byStatus[s]; }).map(function(s){
       var v = byStatus[s];
       var meta = STATUS_META[s];
-      return '<div class="bar-row"><div class="bl">'+meta.label+'</div><div class="bar-track"><div class="bar-fill" style="width:'+(v/maxStatus*100)+'%;background:var(--'+meta.group+')"></div></div><div class="bv num">'+v+'</div></div>';
+      return '<div class="bar-row"><div class="bl">'+statusLabel(s)+'</div><div class="bar-track"><div class="bar-fill" style="width:'+(v/maxStatus*100)+'%;background:var(--'+meta.group+')"></div></div><div class="bv num">'+v+'</div></div>';
     }).join("");
 
     var trend = dashTrendData(scoped);
@@ -5482,7 +5574,7 @@
     } else {
       openDetail(best.id);
       if(matches.length<=1){
-        toast("Found "+best.order_code+" · "+(STATUS_META[best.status]||{label:best.status}).label);
+        toast("Found "+best.order_code+" · "+statusLabel(best.status));
       }
     }
   }
@@ -5885,7 +5977,7 @@
     var rowsHtml = rows.map(function(u){
       var r = ROLES[u.role];
       var isSelf = state.user && state.user.id===u.id;
-      var scope = u.markets==="ALL" ? "All markets" : u.markets.map(function(k){ return MARKET_BY_KEY[k].name; }).join(", ");
+      var scope = u.markets==="ALL" ? t("users.allMarkets") : u.markets.map(function(k){ return marketLabel(k); }).join(", ");
       var caps = (ROLE_INFO[u.role] && ROLE_INFO[u.role].caps) || [];
       return '<tr>'+
         '<td class="cell-cust"><div class="name">'+escapeHtml(u.name)+(isSelf?' <span style="color:var(--text-faint);font-weight:600;font-size:11.5px">(you)</span>':'')+'</div></td>'+
@@ -5945,7 +6037,7 @@
 
     var marketChecksHtml = MARKETS.map(function(m){
       var checked = u && u.markets!=="ALL" && u.markets.indexOf(m.key)>=0;
-      return '<label class="us-market-check"><input type="checkbox" class="us-market-cb" value="'+m.key+'"'+(checked?' checked':'')+'> '+m.name+'</label>';
+      return '<label class="us-market-check"><input type="checkbox" class="us-market-cb" value="'+m.key+'"'+(checked?' checked':'')+'> '+marketLabel(m.key)+'</label>';
     }).join("");
 
     var loginFieldsHtml = u
