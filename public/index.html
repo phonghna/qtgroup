@@ -1092,7 +1092,10 @@
     cashLedger: [],
     financeMonth: null,
     reconCarrier: null,
-    reconSettings: null
+    reconSettings: null,
+    streamerHours: [],
+    streamerPay: [],
+    streamerMonth: null
   };
 
   /* ============================================================
@@ -1282,7 +1285,7 @@
     renderMailBadge();
   }
 
-  var db = null, ordersCol = null, inventoryCol = null, logsCol = null, announcementsCol = null, messagesCol = null, staffCol = null, channelsCol = null, customersCol = null, purchaseOrdersCol = null, cashLedgerCol = null, reconSettingsCol = null;
+  var db = null, ordersCol = null, inventoryCol = null, logsCol = null, announcementsCol = null, messagesCol = null, staffCol = null, channelsCol = null, customersCol = null, purchaseOrdersCol = null, cashLedgerCol = null, reconSettingsCol = null, streamerHoursCol = null, streamerPayCol = null;
 
   function logAction(type, note, orderCode){
     var entry = {type:type, note:note||"", order_code:orderCode||"", by:state.user?state.user.name:"—", at:new Date().toISOString()};
@@ -1313,6 +1316,8 @@
       purchaseOrdersCol = db.collection("purchase_orders");
       cashLedgerCol = db.collection("cash_ledger");
       reconSettingsCol = db.collection("recon_settings");
+      streamerHoursCol = db.collection("streamer_hours");
+      streamerPayCol = db.collection("streamer_pay");
 
       dbUnsubscribers.push(staffCol.onSnapshot(function(snap){
         // Seeding (both the staff profiles and their real login credentials)
@@ -1415,6 +1420,18 @@
       }, function(err){
         console.warn("recon settings snapshot error", err);
       }));
+      dbUnsubscribers.push(streamerHoursCol.onSnapshot(function(snap){
+        state.streamerHours = snap.docs.map(function(d){ var v=d.data(); v.id=d.id; return v; });
+        renderAll();
+      }, function(err){
+        console.warn("streamer hours snapshot error", err);
+      }));
+      dbUnsubscribers.push(streamerPayCol.onSnapshot(function(snap){
+        state.streamerPay = snap.docs.map(function(d){ var v=d.data(); v.id=d.id; return v; });
+        renderAll();
+      }, function(err){
+        console.warn("streamer pay snapshot error", err);
+      }));
     } else {
       state.staff = seedStaffFallback();
       state.orders = seedOrdersFallback();
@@ -1424,6 +1441,8 @@
       state.purchaseOrders = [];
       state.cashLedger = [];
       state.reconSettings = null;
+      state.streamerHours = [];
+      state.streamerPay = [];
       state.announcements = seedAnnouncementsFallback();
       state.messages = seedMessagesFallback();
       state.dbReady = false;
@@ -1461,6 +1480,8 @@
         await wipeCollection(purchaseOrdersCol);
         await wipeCollection(cashLedgerCol);
         await wipeCollection(reconSettingsCol);
+        await wipeCollection(streamerHoursCol);
+        await wipeCollection(streamerPayCol);
         state._staffSeeding = true; // guard: prevent a false "account removed" signout
                                      // for the admin running this reset while staff is wiped
         await wipeCollection(staffCol);
@@ -1514,6 +1535,8 @@
         state.purchaseOrders = [];
         state.cashLedger = [];
         state.reconSettings = null;
+        state.streamerHours = [];
+        state.streamerPay = [];
         state.announcements = seedAnnouncementsFallback();
         state.messages = seedMessagesFallback();
         state.logs = [];
@@ -4473,6 +4496,51 @@
       '</tr>';
     }).join("");
 
+    // ---- Live hours + payroll, scoped to one month at a time ----
+    var month = state.streamerMonth;
+    var months = liveMonths();
+    if(!month || months.indexOf(month)<0) month = months[months.length-1];
+    state.streamerMonth = month;
+    var nd = daysInMonth(month);
+    var names = streamerNamesScoped();
+    var canEditHours = canManageFinance();
+
+    var dayHeadHtml = "";
+    for(var d=1; d<=nd; d++){ dayHeadHtml += '<th class="num" style="min-width:30px">'+d+'</th>'; }
+
+    var hoursRowsHtml = names.map(function(name){
+      var doc = streamerHoursDoc(name, month);
+      var days = (doc && doc.days) || {};
+      var total = Object.keys(days).reduce(function(s,k){ return s+(parseFloat(days[k])||0); }, 0);
+      var cells = "";
+      for(var dd=1; dd<=nd; dd++){
+        var v = days[dd]!=null ? days[dd] : "";
+        cells += '<td style="padding:2px">'+
+          (canEditHours
+            ? '<input type="number" min="0" step="0.5" class="live-hour-input" data-streamer="'+escapeHtml(name)+'" data-day="'+dd+'" value="'+(v!==""?v:"")+'" style="width:44px;text-align:center;padding:3px">'
+            : (v!==""?'<span class="num">'+v+'</span>':'')
+          )+
+        '</td>';
+      }
+      return '<tr><td class="cell-cust"><div class="name">'+escapeHtml(name)+'</div></td>'+cells+'<td class="num"><b>'+(Math.round(total*100)/100)+'</b></td></tr>';
+    }).join("");
+
+    var payRowsHtml = names.map(function(name){
+      var pay = streamerPayRow(name);
+      var stats = streamerMonthStats(name, month);
+      var salary = streamerSalary(name, month);
+      return '<tr>'+
+        '<td class="cell-cust"><div class="name">'+escapeHtml(name)+'</div></td>'+
+        '<td class="num"><input type="number" min="0" step="any" class="live-pay-input" data-streamer="'+escapeHtml(name)+'" data-field="base" value="'+pay.base+'" style="width:100px;text-align:right"'+(canEditHours?'':' disabled')+'></td>'+
+        '<td class="num"><input type="number" min="0" step="any" class="live-pay-input" data-streamer="'+escapeHtml(name)+'" data-field="rate" value="'+pay.rate+'" style="width:90px;text-align:right"'+(canEditHours?'':' disabled')+'></td>'+
+        '<td class="num"><input type="number" min="0" step="any" class="live-pay-input" data-streamer="'+escapeHtml(name)+'" data-field="pct" value="'+pay.pct+'" style="width:80px;text-align:right"'+(canEditHours?'':' disabled')+'></td>'+
+        '<td class="num">'+(Math.round(stats.hours*100)/100)+'</td>'+
+        '<td class="num">'+fmtMoney(stats.receivedRevenue)+'</td>'+
+        '<td class="num"><b>'+fmtMoney(salary)+'</b></td>'+
+      '</tr>';
+    }).join("");
+    var totalPayroll = names.reduce(function(s,n){ return s+streamerSalary(n, month); }, 0);
+
     var panel = document.getElementById("panel-streamers");
     panel.innerHTML =
       '<div class="panel">'+
@@ -4481,7 +4549,165 @@
           '<th>Streamer</th><th>Mkt</th><th>Orders</th><th>Received</th><th>Product qty</th><th>Revenue</th><th>Avg. order value</th><th>Avg. product value</th>'+
         '</tr></thead><tbody>'+(rowsHtml||'')+'</tbody></table></div>'+
         (list.length?'':'<div class="empty-state"><div>No streamer-attributed orders yet — set a streamer on Live orders to see performance here.</div></div>')+
-      '</div>';
+      '</div>'+
+      '<div class="panel" style="margin-top:14px">'+
+        '<div class="panel-head"><h3>Live hours — '+liveMonthLabel(month)+'</h3><span class="sub">Actual hours live-streamed each day, used for the payroll calculation below.</span></div>'+
+        '<div class="toolbar" style="padding:0 18px 12px"><select id="liveMonthSelect">'+months.map(function(m){ return '<option value="'+m+'"'+(m===month?' selected':'')+'>'+liveMonthLabel(m)+'</option>'; }).join("")+'</select></div>'+
+        (names.length ?
+          '<div class="table-scroll"><table><thead><tr><th>Streamer</th>'+dayHeadHtml+'<th class="num">Total</th></tr></thead>'+
+          '<tbody>'+hoursRowsHtml+'</tbody></table></div>'
+          : '<div class="empty-state"><div>No streamer-attributed orders yet — set a streamer on Live orders to track hours here.</div></div>')+
+      '</div>'+
+      (canManageFinance() && names.length ?
+      '<div class="panel" style="margin-top:14px">'+
+        '<div class="panel-head"><h3>Payroll — '+liveMonthLabel(month)+': '+fmtMoney(totalPayroll)+'</h3><span class="sub">Pay = base salary + hours \u00d7 hourly rate + revenue of Received orders \u00d7 commission %. Rates are saved per streamer and reused next month.</span><div style="flex:1 1 auto"></div><button type="button" class="btn btn-primary btn-sm" id="btnPostPayroll">Post payroll to ledger</button></div>'+
+        '<div class="table-scroll"><table><thead><tr><th>Streamer</th><th class="num">Base / month</th><th class="num">NT$ / hour</th><th class="num">Commission %</th><th class="num">Hours</th><th class="num">Received revenue</th><th class="num">Monthly pay</th></tr></thead>'+
+        '<tbody>'+payRowsHtml+'</tbody></table></div>'+
+      '</div>' : '');
+
+    var liveMonthSel = document.getElementById("liveMonthSelect");
+    if(liveMonthSel) liveMonthSel.addEventListener("change", function(){ state.streamerMonth = liveMonthSel.value; renderStreamers(); });
+
+    panel.querySelectorAll(".live-hour-input").forEach(function(inp){
+      inp.addEventListener("change", function(){
+        submitStreamerHourCell(inp.getAttribute("data-streamer"), month, inp.getAttribute("data-day"), inp.value);
+      });
+    });
+    panel.querySelectorAll(".live-pay-input").forEach(function(inp){
+      inp.addEventListener("change", function(){
+        submitStreamerPayField(inp.getAttribute("data-streamer"), inp.getAttribute("data-field"), inp.value);
+      });
+    });
+    var postBtn = document.getElementById("btnPostPayroll");
+    if(postBtn){
+      postBtn.addEventListener("click", function(){
+        if(postBtn.dataset.armed==="1"){
+          clearTimeout(postBtn._armTimer);
+          submitPostPayroll(month);
+        } else {
+          postBtn.dataset.armed = "1";
+          postBtn.textContent = "Confirm — post to ledger?";
+          postBtn._armTimer = setTimeout(function(){ postBtn.dataset.armed=""; postBtn.textContent="Post payroll to ledger"; }, 3000);
+        }
+      });
+    }
+  }
+
+  function streamerNamesScoped(){
+    var mine = myMarkets();
+    var names = {};
+    state.orders.forEach(function(o){ if(mine.indexOf(o.market)>=0 && o.streamer) names[o.streamer]=true; });
+    return Object.keys(names).sort(function(a,b){ return a.localeCompare(b); });
+  }
+  function daysInMonth(m){
+    var p = m.split("-").map(Number);
+    return new Date(p[0], p[1], 0).getDate();
+  }
+  function liveMonths(){
+    var set = {};
+    state.streamerHours.forEach(function(h){ set[h.month]=true; });
+    set[new Date().toISOString().slice(0,7)] = true;
+    return Object.keys(set).sort();
+  }
+  function liveMonthLabel(m){ return financeMonthLabel(m); }
+  function hoursDocId(streamer, month){ return streamer+"||"+month; }
+  function streamerHoursDoc(streamer, month){
+    return state.streamerHours.find(function(h){ return h.streamer===streamer && h.month===month; });
+  }
+  function streamerPayRow(streamer){
+    var rec = state.streamerPay.find(function(p){ return p.streamer===streamer; });
+    return { base:(rec&&rec.base)||0, rate:(rec&&rec.rate)||0, pct:(rec&&rec.pct)||0 };
+  }
+  function streamerMonthStats(streamer, month){
+    var mine = myMarkets();
+    var orders = state.orders.filter(function(o){
+      return o.streamer===streamer && mine.indexOf(o.market)>=0 && (o.order_date||"").slice(0,7)===month;
+    });
+    var received = orders.filter(function(o){ return o.status==="Received"; });
+    var doc = streamerHoursDoc(streamer, month);
+    var days = (doc && doc.days) || {};
+    var hours = Object.keys(days).reduce(function(s,k){ return s+(parseFloat(days[k])||0); }, 0);
+    return {
+      hours: hours,
+      orders: orders.length,
+      receivedRevenue: received.reduce(function(s,o){ return s+(o.total_amount!=null?o.total_amount:computeTotal(o)); }, 0)
+    };
+  }
+  function streamerSalary(streamer, month){
+    var pay = streamerPayRow(streamer);
+    var stats = streamerMonthStats(streamer, month);
+    return (pay.base||0) + stats.hours*(pay.rate||0) + stats.receivedRevenue*(pay.pct||0)/100;
+  }
+
+  async function submitStreamerHourCell(streamer, month, day, value){
+    if(!canManageFinance()) return;
+    var hours = value==="" ? null : Math.max(0, parseFloat(value)||0);
+    var id = hoursDocId(streamer, month);
+    var existing = streamerHoursDoc(streamer, month);
+    var days = Object.assign({}, existing && existing.days);
+    if(hours===null || hours===0) delete days[day]; else days[day] = hours;
+    var doc = { streamer: streamer, month: month, days: days, updated_by: state.user?state.user.name:"—", updated_at: new Date().toISOString() };
+    if(db && streamerHoursCol){
+      try{ await streamerHoursCol.doc(id).set(doc); }
+      catch(e){ console.warn("streamer hours save failed", e); toast("Could not save — please try again"); return; }
+    }
+    doc.id = id;
+    var idx = state.streamerHours.findIndex(function(h){ return h.streamer===streamer && h.month===month; });
+    if(idx>=0) state.streamerHours[idx] = doc; else state.streamerHours.push(doc);
+    renderStreamers();
+  }
+
+  async function submitStreamerPayField(streamer, field, value){
+    if(!canManageFinance()) return;
+    var num = Math.max(0, parseFloat(value)||0);
+    var existing = state.streamerPay.find(function(p){ return p.streamer===streamer; });
+    var next = Object.assign({base:0,rate:0,pct:0}, existing);
+    next[field] = num;
+    next.streamer = streamer;
+    next.updated_by = state.user?state.user.name:"—";
+    next.updated_at = new Date().toISOString();
+    if(db && streamerPayCol){
+      try{ await streamerPayCol.doc(streamer).set(next); }
+      catch(e){ console.warn("streamer pay save failed", e); toast("Could not save — please try again"); return; }
+    }
+    next.id = streamer;
+    var idx = state.streamerPay.findIndex(function(p){ return p.streamer===streamer; });
+    if(idx>=0) state.streamerPay[idx] = next; else state.streamerPay.push(next);
+    renderStreamers();
+  }
+
+  async function submitPostPayroll(month){
+    if(!canManageFinance()) return;
+    var names = streamerNamesScoped();
+    var entries = names.map(function(name){
+      return { name: name, amount: Math.round(streamerSalary(name, month)*100)/100 };
+    }).filter(function(x){ return x.amount>0; });
+    if(!entries.length){ toast("No payroll amounts to post for "+liveMonthLabel(month)); return; }
+    for(var i=0;i<entries.length;i++){
+      var e = entries[i];
+      var entry = {
+        date: new Date().toISOString().slice(0,10),
+        type: "out",
+        category: "Payroll",
+        person: e.name,
+        note: "Salary — "+liveMonthLabel(month),
+        amount: e.amount,
+        created_by: state.user?state.user.name:"—",
+        created_at: new Date().toISOString()
+      };
+      if(db && cashLedgerCol){
+        try{
+          var ref = await cashLedgerCol.add(entry);
+          if(!state.cashLedger.some(function(c){ return c.id===ref.id; })) state.cashLedger.push(Object.assign({id:ref.id}, entry));
+        }catch(err){ console.warn("payroll post failed", err); toast("Could not post payroll for "+e.name); continue; }
+      } else {
+        entry.id = uid();
+        state.cashLedger.push(entry);
+      }
+    }
+    logAction("PayrollPosted", entries.length+" streamer(s), "+liveMonthLabel(month));
+    toast("Posted payroll for "+entries.length+" streamer(s) to the Finance ledger");
+    renderAll();
   }
   /* ============================================================
      DASHBOARD (Admin/Manager)
