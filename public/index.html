@@ -274,6 +274,23 @@
   .sug.low i{background:var(--ac2,var(--info));}
   .sug h3{font-size:14px;font-weight:600;margin:0 0 2px;}
   .sug a{color:var(--ac2,var(--info));}
+  /* PNP-style Kanban packing board */
+  .rail{display:grid;grid-template-columns:minmax(260px,1.3fr) repeat(3,minmax(230px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px;}
+  .col{background:var(--surface-2);border-radius:12px;padding:10px;min-height:200px;max-height:78vh;overflow-y:auto;}
+  .col.main{background:color-mix(in srgb, var(--accent) 7%, transparent);}
+  .col h3{display:flex;justify-content:space-between;margin:2px 4px 10px;font-size:14px;}
+  .col .cnt{background:var(--surface);border-radius:10px;padding:0 8px;font-size:13px;color:var(--text-muted);}
+  .tk{font:inherit;color:inherit;text-align:left;width:100%;display:grid;gap:4px;cursor:pointer;transition:transform .1s,box-shadow .1s;background:var(--surface);border-radius:4px 4px 10px 10px;padding:12px;margin-bottom:10px;border:1px solid var(--border);position:relative;box-shadow:0 1px 0 var(--border);}
+  .tk:hover{box-shadow:0 4px 14px rgba(0,0,0,.12);transform:translateY(-1px);}
+  .tk.old{border-color:var(--accent);}
+  .tk .h{display:flex;justify-content:space-between;gap:6px;font-weight:600;flex-wrap:wrap;column-gap:8px;}
+  .tk .its{display:grid;gap:1px;font-size:13px;margin-top:2px;}
+  .tk .ft{display:flex;justify-content:space-between;gap:6px;}
+  .pbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:12px;}
+  .pbar input{flex:1 1 260px;font-size:17px;}
+  .pick{margin-bottom:14px;padding:12px 16px;}
+  .pick summary{cursor:pointer;list-style:none;min-height:32px;line-height:32px;}
+  @media(max-width:760px){.rail{grid-template-columns:repeat(4,minmax(240px,85%));overflow-x:auto;}}
   table.stack{width:100%;}
   @media (max-width: 760px){
     table.stack thead{display:none;}
@@ -1185,6 +1202,15 @@
     vi: {
       "nav.dashboard":"Tổng quan",
       "nav.alerts":"Cảnh báo",
+      "pack.title":"Đóng hàng","pack.subtitle":"Bấm vào một đơn (hoặc quét mã đơn / vận đơn) để mở phiếu đóng hàng.",
+      "pack.scanPlaceholder":"Quét / gõ mã đơn hoặc mã vận đơn rồi Enter…",
+      "pack.next":"Đóng đơn tiếp theo · {code}","pack.noNext":"Hết đơn cần đóng",
+      "pack.exportAll":"Xuất file 7-11 / Family","pack.allMarkets":"Tất cả",
+      "pack.pickList":"Danh sách soạn hàng","pack.pickListSummary":"{n} món từ {o} đơn","pack.pickListEmpty":"Không có đơn chờ.","pack.copy":"Copy",
+      "pack.colTodo":"Cần đóng","pack.colReady":"Đã đóng — chờ vận đơn","pack.colShipping":"Đang giao","pack.colProb":"Cần xử lý",
+      "pack.noOrders":"Không có đơn.","pack.more":"+{n} đơn nữa — lọc ở tab Đơn hàng",
+      "pack.checked":"đã kiểm","pack.today":"hôm nay","pack.daysAgo":"{n} ngày","pack.custWarn":"⚠ khách {n} lần huỷ/hoàn",
+      "pack.items":"{n} món","pack.moreLines":"+{n} dòng","pack.scanned":"✓ đã quét",
       "dash.flat":"ngang","dash.title":"Tổng quan","dash.titleWithRevenue":"Tháng này {rev} từ {n} đơn",
       "dash.subtitle":"Hôm nay {today} · dự phóng cả tháng","dash.vsLastMonth":"so với tháng trước",
       "dash.ordersToday":"Đơn hôm nay","dash.pendingPack":"Chờ đóng hàng","dash.shipping":"đang giao",
@@ -1273,6 +1299,15 @@
     en: {
       "nav.dashboard":"Dashboard",
       "nav.alerts":"Alerts",
+      "pack.title":"Fulfillment","pack.subtitle":"Click an order (or scan its code / tracking number) to open the packing drawer.",
+      "pack.scanPlaceholder":"Scan / type order code or tracking number, then Enter…",
+      "pack.next":"Pack next order · {code}","pack.noNext":"No orders left to pack",
+      "pack.exportAll":"Export 7-Eleven / FamilyMart","pack.allMarkets":"All",
+      "pack.pickList":"Pick list","pack.pickListSummary":"{n} item(s) across {o} order(s)","pack.pickListEmpty":"Nothing pending.","pack.copy":"Copy",
+      "pack.colTodo":"To pack","pack.colReady":"Packed — awaiting tracking","pack.colShipping":"Shipping","pack.colProb":"Needs attention",
+      "pack.noOrders":"No orders.","pack.more":"+{n} more — filter in the Orders tab",
+      "pack.checked":"checked","pack.today":"today","pack.daysAgo":"{n} day(s)","pack.custWarn":"⚠ customer cancelled/returned {n}×",
+      "pack.items":"{n} item(s)","pack.moreLines":"+{n} more line(s)","pack.scanned":"✓ scanned",
       "dash.flat":"flat","dash.title":"Overview","dash.titleWithRevenue":"This month: {rev} from {n} orders",
       "dash.subtitle":"Today {today} · full-month projection","dash.vsLastMonth":"vs. last month",
       "dash.ordersToday":"Orders today","dash.pendingPack":"Awaiting packing","dash.shipping":"shipping",
@@ -5621,301 +5656,177 @@
   /* ============================================================
      FULFILLMENT (carrier picking + export)
   ============================================================ */
+  // "Ready to pack" = PNP's packable(o): New or Checked, nothing QT-side
+  // blocking it (QT has no partner/dropship PO gate on individual orders
+  // the way PNP's needsPO() does, so this is the direct equivalent).
+  function packableStatus(status){ return status==="New" || status==="Checked"; }
+  var PACK_PROB_STATUSES = ["Error","No_Stock","Reconfirm"];
+
   function fulfillmentOrders(){
     var mine = myMarkets();
     return state.orders.filter(function(o){ return mine.indexOf(o.market)>=0 && o.status==="Ready_To_Ship"; });
   }
 
-  function csvEscape(v){
-    v = String(v==null?"":v);
-    return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v;
-  }
-
-  /* ------------------------------------------------------------
-     Minimal, dependency-free XLSX writer for the 7-Eleven /
-     FamilyMart bulk order-import templates. A published artifact
-     cannot load an external library (SheetJS etc.), so this hand-
-     rolls the handful of OOXML parts a single-sheet workbook needs
-     (XLSX = a ZIP of a few XML files) and a minimal uncompressed
-     ("stored") ZIP writer, avoiding the need for a deflate impl.
-     Every cell is written as an explicit inline string
-     (t="inlineStr"), so Excel never reinterprets a value like
-     "014771" or "0912345678" as a number and drops the leading
-     zero — this matches both source templates' own requirement
-     that every column's cell format be set to Text.
-  ------------------------------------------------------------ */
-  var XLSX_CRC_TABLE = (function(){
-    var table = new Uint32Array(256);
-    for(var n=0;n<256;n++){
-      var c = n;
-      for(var k=0;k<8;k++){ c = (c&1) ? (0xEDB88320 ^ (c>>>1)) : (c>>>1); }
-      table[n] = c>>>0;
-    }
-    return table;
-  })();
-  function xlsxCrc32(bytes){
-    var crc = 0xFFFFFFFF;
-    for(var i=0;i<bytes.length;i++){ crc = XLSX_CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc>>>8); }
-    return (crc ^ 0xFFFFFFFF) >>> 0;
-  }
-  function xlsxStrToBytes(str){ return new TextEncoder().encode(str); }
-  function xlsxU16(n){ return [n&0xFF, (n>>>8)&0xFF]; }
-  function xlsxU32(n){ return [n&0xFF, (n>>>8)&0xFF, (n>>>16)&0xFF, (n>>>24)&0xFF]; }
-  var XLSX_DOS_TIME = 0, XLSX_DOS_DATE = 0x21; // fixed 1980-01-01, content doesn't depend on real timestamps
-
-  function xlsxBuildZip(files){
-    var localParts = [], centralParts = [], offset = 0;
-    files.forEach(function(f){
-      var nameBytes = xlsxStrToBytes(f.name);
-      var data = f.data;
-      var crc = xlsxCrc32(data);
-      var size = data.length;
-
-      var localHeader = []
-        .concat(xlsxU32(0x04034b50)).concat(xlsxU16(20)).concat(xlsxU16(0)).concat(xlsxU16(0))
-        .concat(xlsxU16(XLSX_DOS_TIME)).concat(xlsxU16(XLSX_DOS_DATE))
-        .concat(xlsxU32(crc)).concat(xlsxU32(size)).concat(xlsxU32(size))
-        .concat(xlsxU16(nameBytes.length)).concat(xlsxU16(0));
-      var localHeaderBytes = new Uint8Array(localHeader);
-      localParts.push(localHeaderBytes, nameBytes, data);
-
-      var centralHeader = []
-        .concat(xlsxU32(0x02014b50)).concat(xlsxU16(20)).concat(xlsxU16(20)).concat(xlsxU16(0)).concat(xlsxU16(0))
-        .concat(xlsxU16(XLSX_DOS_TIME)).concat(xlsxU16(XLSX_DOS_DATE))
-        .concat(xlsxU32(crc)).concat(xlsxU32(size)).concat(xlsxU32(size))
-        .concat(xlsxU16(nameBytes.length)).concat(xlsxU16(0)).concat(xlsxU16(0)).concat(xlsxU16(0)).concat(xlsxU16(0))
-        .concat(xlsxU32(0)).concat(xlsxU32(offset));
-      centralParts.push(new Uint8Array(centralHeader), nameBytes);
-
-      offset += localHeaderBytes.length + nameBytes.length + data.length;
+  function packPickList(mine, marketFilter){
+    var orders = state.orders.filter(function(o){
+      return mine.indexOf(o.market)>=0 && (!marketFilter || o.market===marketFilter) && packableStatus(o.status);
     });
-
-    var centralStart = offset;
-    var centralSize = 0;
-    centralParts.forEach(function(p){ centralSize += p.length; });
-
-    var eocd = []
-      .concat(xlsxU32(0x06054b50)).concat(xlsxU16(0)).concat(xlsxU16(0))
-      .concat(xlsxU16(files.length)).concat(xlsxU16(files.length))
-      .concat(xlsxU32(centralSize)).concat(xlsxU32(centralStart)).concat(xlsxU16(0));
-
-    var allParts = localParts.concat(centralParts).concat([new Uint8Array(eocd)]);
-    var total = 0;
-    allParts.forEach(function(p){ total += p.length; });
-    var out = new Uint8Array(total);
-    var pos = 0;
-    allParts.forEach(function(p){ out.set(p, pos); pos += p.length; });
-    return out;
-  }
-
-  function xlsxXmlEscape(s){
-    return String(s==null?"":s).replace(/[&<>"']/g, function(c){
-      return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&apos;"}[c];
+    var pick = {};
+    orders.forEach(function(o){
+      (o.items||[]).forEach(function(it){
+        var key = it.product+(it.variant?" ("+it.variant+")":"");
+        pick[key] = (pick[key]||0)+it.qty;
+      });
     });
+    var rows = Object.keys(pick).map(function(k){ return [k, pick[k]]; }).sort(function(a,b){ return b[1]-a[1]; });
+    var totalUnits = rows.reduce(function(s,r){ return s+r[1]; },0);
+    return { rows: rows, totalUnits: totalUnits, orderCount: orders.length };
   }
-  function xlsxColLetter(n){
-    var s = ""; n = n+1;
-    while(n>0){ var rem=(n-1)%26; s=String.fromCharCode(65+rem)+s; n=Math.floor((n-1)/26); }
-    return s;
-  }
-  function xlsxBuildSheetXml(rows){
-    var rowsXml = rows.map(function(row, r){
-      var cellsXml = row.map(function(val, c){
-        var ref = xlsxColLetter(c)+(r+1);
-        var text = xlsxXmlEscape(val);
-        return '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+text+'</t></is></c>';
-      }).join("");
-      return '<row r="'+(r+1)+'">'+cellsXml+'</row>';
+
+  function packCardHtml(o){
+    var custIdx = {}; buildCustomerIndex().forEach(function(c){ custIdx[c.key]=c; });
+    var cust = custIdx[customerKeyFor(o)];
+    var warn = cust && cust.seg && (cust.seg.indexOf("Blocked")>=0 || cust.seg.indexOf("Frequent canceller")>=0);
+    var age = daysSince(o.order_date);
+    var late = age >= (o.status==="Shipping" ? 10 : 2);
+    var n = (o.items||[]).reduce(function(s,it){ return s+it.qty; },0);
+    var total = o.total_amount!=null ? o.total_amount : computeTotal(o);
+    var itemsPreview = (o.items||[]).slice(0,3).map(function(it){
+      return '<span>'+escapeHtml(it.product+(it.variant?" ("+it.variant+")":""))+' <b>×'+it.qty+'</b></span>';
     }).join("");
-    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
-      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
-      '<sheetData>'+rowsXml+'</sheetData></worksheet>';
-  }
-  function xlsxBuildWorkbookXml(sheetName){
-    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
-      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '+
-      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
-      '<sheets><sheet name="'+xlsxXmlEscape(sheetName)+'" sheetId="1" r:id="rId1"/></sheets></workbook>';
-  }
-  var XLSX_CONTENT_TYPES_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
-    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
-    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
-    '<Default Extension="xml" ContentType="application/xml"/>'+
-    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
-    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'+
-    '</Types>';
-  var XLSX_ROOT_RELS_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
-    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
-    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'+
-    '</Relationships>';
-  var XLSX_WORKBOOK_RELS_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
-    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
-    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'+
-    '</Relationships>';
-  function buildXlsx(sheetName, rows){
-    var files = [
-      {name:"[Content_Types].xml", data:xlsxStrToBytes(XLSX_CONTENT_TYPES_XML)},
-      {name:"_rels/.rels", data:xlsxStrToBytes(XLSX_ROOT_RELS_XML)},
-      {name:"xl/workbook.xml", data:xlsxStrToBytes(xlsxBuildWorkbookXml(sheetName))},
-      {name:"xl/_rels/workbook.xml.rels", data:xlsxStrToBytes(XLSX_WORKBOOK_RELS_XML)},
-      {name:"xl/worksheets/sheet1.xml", data:xlsxStrToBytes(xlsxBuildSheetXml(rows))}
-    ];
-    return xlsxBuildZip(files);
+    var moreLines = (o.items||[]).length>3 ? '<span style="color:var(--text-muted)">'+t("pack.moreLines",{n:(o.items.length-3)})+'</span>' : "";
+    return '<button type="button" class="tk'+(late||warn?' old':'')+'" data-pack-card="'+o.id+'" data-pack-status="'+o.status+'">'+
+      '<span class="h"><span>'+escapeHtml(o.order_code)+' <span class="tag mk">'+escapeHtml(marketLabel(o.market))+'</span>'+(o.status==="Checked"?' <span class="tag Checked">'+t("pack.checked")+'</span>':'')+'</span><span class="num">'+fmtMoney(total)+'</span></span>'+
+      '<span class="sm" style="color:var(--text-muted)">'+escapeHtml(o.customer_name)+' · '+escapeHtml(o.carrier||"—")+' · <span'+(late?' style="color:var(--critical)"':'')+'>'+(age?t("pack.daysAgo",{n:age}):t("pack.today"))+'</span></span>'+
+      (warn ? '<span class="sm" style="color:var(--critical)">'+t("pack.custWarn",{n:(cust.nLost||0)})+'</span>' : "")+
+      '<span class="its">'+itemsPreview+moreLines+'</span>'+
+      '<span class="ft sm" style="color:var(--text-muted)">'+t("pack.items",{n:n})+(o.packed?' <span style="color:var(--good)">'+t("pack.scanned")+'</span>':'')+'</span>'+
+    '</button>';
   }
 
-  // Human-readable item summary used for the carrier templates' free-text
-  // "product" column, e.g. "Bonita Top x2; RPWB Wallet x1".
-  function orderItemSummary(o){
-    return o.items.map(function(it){ return it.product+(it.variant?" ("+it.variant+")":"")+" x"+it.qty; }).join("; ");
+  function packKanbanColumn(key, label, mine, marketFilter){
+    var list;
+    if(key==="TODO"){
+      list = state.orders.filter(function(o){ return mine.indexOf(o.market)>=0 && (!marketFilter||o.market===marketFilter) && packableStatus(o.status); })
+        .sort(function(a,b){
+          var da = a.order_date<b.order_date ? -1 : a.order_date>b.order_date ? 1 : 0;
+          if(da) return da;
+          var pa = a.status==="Checked"?0:1, pb = b.status==="Checked"?0:1;
+          return pa-pb;
+        });
+    } else if(key==="PROB"){
+      list = state.orders.filter(function(o){ return mine.indexOf(o.market)>=0 && (!marketFilter||o.market===marketFilter) && PACK_PROB_STATUSES.indexOf(o.status)>=0; })
+        .sort(function(a,b){ return a.order_date<b.order_date?-1:1; });
+    } else {
+      list = state.orders.filter(function(o){ return mine.indexOf(o.market)>=0 && (!marketFilter||o.market===marketFilter) && o.status===key; })
+        .sort(function(a,b){ return a.order_date<b.order_date?-1:1; });
+    }
+    var shown = list.slice(0,40);
+    var overflow = list.length>40 ? '<p class="sm" style="color:var(--text-muted);padding:4px 8px">'+t("pack.more",{n:(list.length-40)})+'</p>' : "";
+    return '<div class="col'+(key==="TODO"?" main":"")+'"><h3><span>'+escapeHtml(label)+'</span><span class="cnt">'+list.length+'</span></h3>'+
+      (shown.map(packCardHtml).join("") || '<p class="sm" style="color:var(--text-muted);padding:8px">'+t("pack.noOrders")+'</p>')+
+      overflow+'</div>';
   }
 
-  // Both templates' own filled examples/instructions give the order date as
-  // "2019/8/15" — year/month/day, no zero-padding — so both exports use
-  // that same unpadded format for the real order date.
-  function fmtOrderDateForCarrier(o){
-    var d = new Date(o.order_date);
-    return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate();
-  }
-
-  async function saveXlsx(filename, bytes, count, carrier){
-    try{
-      var downloads = window.claude && typeof window.claude.use==="function" ? await window.claude.use("downloads") : null;
-      if(downloads){
-        await downloads.save({filename:filename, data:bytes});
-        toast("Exported "+count+" orders for "+carrier);
-        logAction("FulfillmentExport", count+" orders exported for "+carrier, "");
-        return;
-      }
-    }catch(e){ console.warn("download failed", e); }
-    toast("Download isn't available in this preview — try it on the published page");
-  }
-
-  // 7-Eleven "賣貨便- 訂單匯入" bulk-import template. Column order and
-  // labels match the official template's own header row exactly (＊ marks
-  // required fields there). 溫層 (temperature zone) defaults to 常溫
-  // (ambient) since QT Group's catalog is clothing/cosmetics, never
-  // frozen goods. The trailing "其他資訊" column is where the real
-  // template's own filled examples tuck their internal order reference,
-  // so this reuses it for our order_code the same way.
-  async function export7ElevenXlsx(orders){
-    var header = ["＊取件人姓名","＊取件人手機","＊取件門市","* 溫層","＊商品","＊訂單金額","＊運費金額","買家下訂日期","商品備註","其他資訊(FB/LINE/IG帳號)"];
-    var rows = [header];
-    orders.forEach(function(o){
-      rows.push([
-        o.customer_name, o.phone, o.store_code||"", "常溫",
-        orderItemSummary(o), orderSubtotal(o), (o.shipping_fee||0),
-        fmtOrderDateForCarrier(o), o.note||"", o.order_code
-      ]);
+  function nextPackableOrder(mine, marketFilter, skipId){
+    var list = state.orders.filter(function(o){ return mine.indexOf(o.market)>=0 && (!marketFilter||o.market===marketFilter) && packableStatus(o.status) && o.id!==skipId; });
+    list.sort(function(a,b){
+      var da = a.order_date<b.order_date?-1:a.order_date>b.order_date?1:0;
+      return da || (a.order_code||"").localeCompare(b.order_code||"", undefined, {numeric:true});
     });
-    var bytes = buildXlsx("訂單匯入", rows);
-    var filename = "7-Eleven_"+new Date().toISOString().slice(0,10)+".xlsx";
-    await saveXlsx(filename, bytes, orders.length, "7-Eleven");
+    return list[0]||null;
   }
 
-  // FamilyMart "好賣+ 大量匯單" bulk-import template. Column order and
-  // labels match the official template's own header row exactly. The
-  // template's own filled sample tucks an internal order reference into
-  // an unlabeled 8th column, so this reuses that same slot for our
-  // order_code. 訂購日期 holds the real order date (not the order total,
-  // which is a mistake in the sample file — the total and shipping are
-  // already their own columns).
-  async function exportFamilyMartXlsx(orders){
-    var header = ["取件人姓名","取件人手機","取件門市","商品金額","運費金額","訂購日期","商品"];
-    var rows = [header];
-    orders.forEach(function(o){
-      rows.push([
-        o.customer_name, o.phone, o.store_code||"",
-        orderSubtotal(o), (o.shipping_fee||0),
-        fmtOrderDateForCarrier(o), orderItemSummary(o), o.order_code
-      ]);
-    });
-    var bytes = buildXlsx("大量匯單", rows);
-    var filename = "FamilyMart_"+new Date().toISOString().slice(0,10)+".xlsx";
-    await saveXlsx(filename, bytes, orders.length, "FamilyMart");
-  }
-
-  async function exportCarrierCsv(carrier, orders){
-    var header = ["order_code","market","customer_name","phone","address","items","total_amount","carrier"];
-    var lines = [header.join(",")];
-    orders.forEach(function(o){
-      var itemsStr = o.items.map(function(it){ return it.product+(it.variant?" ("+it.variant+")":"")+" x"+it.qty; }).join("; ");
-      lines.push([o.order_code, o.market, o.customer_name, o.phone, o.address, itemsStr, (o.total_amount!=null?o.total_amount:computeTotal(o)), carrier].map(csvEscape).join(","));
-    });
-    var csv = lines.join("\n");
-    var filename = "pick-list_"+carrier.replace(/\s+/g,"")+"_"+new Date().toISOString().slice(0,10)+".csv";
-
-    try{
-      var downloads = window.claude && typeof window.claude.use==="function" ? await window.claude.use("downloads") : null;
-      if(downloads){
-        await downloads.save({filename:filename, data:csv});
-        toast("Exported "+orders.length+" orders for "+carrier);
-        logAction("FulfillmentExport", orders.length+" orders exported for "+carrier, "");
-        return;
-      }
-    }catch(e){ console.warn("download failed", e); }
-    toast("Download isn't available in this preview — try it on the published page");
+  function openPackCard(o){
+    if(!o) return;
+    if(o.status==="Ready_To_Ship"){ openPackShip(o.id); return; }
+    openDetail(o.id);
   }
 
   function renderFulfillment(){
-    var orders = fulfillmentOrders();
-    var byCarrier = {};
-    CARRIERS.forEach(function(c){ byCarrier[c]=[]; });
-    orders.forEach(function(o){ (byCarrier[o.carrier||"7-Eleven"] = byCarrier[o.carrier||"7-Eleven"]||[]).push(o); });
+    var mine = myMarkets();
+    var mf = state.packMarketFilter || "";
+    var panel = document.getElementById("panel-fulfillment");
 
-    var groupsHtml = CARRIERS.map(function(c){
-      var list = byCarrier[c]||[];
-      var exportLabel = (c==="7-Eleven"||c==="FamilyMart") ? "Export Excel" : "Export CSV";
-      var rows = list.map(function(o){
-        return '<div class="pick-row"><span class="p-code">'+escapeHtml(o.order_code)+'</span><span>'+escapeHtml(o.customer_name)+'</span><span class="num">'+fmtMoney(o.total_amount!=null?o.total_amount:computeTotal(o))+'</span><span class="pick-row-actions"><button class="btn btn-primary btn-sm" data-pack="'+o.id+'">Pack &amp; ship</button></span></div>';
+    var marketPills = [["", t("pack.allMarkets")]].concat(mine.map(function(k){ return [k, marketLabel(k)]; }))
+      .map(function(pair){
+        var k = pair[0], label = pair[1];
+        var cnt = state.orders.filter(function(o){ return (!k||o.market===k) && mine.indexOf(o.market)>=0 && ["New","Checked","Ready_To_Ship"].indexOf(o.status)>=0; }).length;
+        return '<button type="button" class="btn btn-sm '+(mf===k?"btn-primary":"btn-ghost")+'" data-pack-market="'+k+'" style="flex:none">'+escapeHtml(label)+' <span class="sm">'+cnt+'</span></button>';
       }).join("");
-      return '<div class="carrier-group">'+
-        '<div class="carrier-head"><h4>'+c+'</h4><span class="cnt num">'+list.length+' order(s) ready</span>'+
-        '<button class="btn btn-ghost btn-sm" data-export="'+c+'" '+(list.length?"":"disabled")+'>'+exportLabel+'</button></div>'+
-        (rows||'<div class="pick-row" style="color:var(--text-faint)">Nothing waiting for this carrier.</div>')+
-      '</div>';
+
+    var next = nextPackableOrder(mine, mf, null);
+    var pick = packPickList(mine, mf);
+    var pickOpen = pick.totalUnits>0 && pick.totalUnits<=60;
+
+    var readyOrders = fulfillmentOrders();
+    var carrierExportBtns = CARRIERS.map(function(c){
+      var list = readyOrders.filter(function(o){ return (o.carrier||"7-Eleven")===c; });
+      var label = (c==="7-Eleven"||c==="FamilyMart") ? "Export "+c : "Export "+c;
+      return '<button type="button" class="btn btn-ghost btn-sm" data-pack-export="'+c+'" style="flex:none" '+(list.length?"":"disabled")+'>'+escapeHtml(label)+'</button>';
     }).join("");
 
-    var panel = document.getElementById("panel-fulfillment");
     panel.innerHTML =
-      '<div class="tracking-lookup">'+
-        '<div class="search">'+
-          '<svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'+
-          '<input type="text" id="trackingLookupInput" inputmode="text" placeholder="Scan the code on the package, or type an order code / tracking number" autocomplete="off">'+
-        '</div>'+
-        '<button type="button" class="btn btn-primary" id="trackingLookupBtn">Find order</button>'+
-        '<span class="tl-hint">Scanning a packed order\'s label opens its pack &amp; ship drawer directly; other statuses open the order detail.</span>'+
+      '<div class="top"><div><h1>'+t("pack.title")+'</h1><p class="sm" style="color:var(--text-muted)">'+t("pack.subtitle")+'</p></div>'+
+        '<div class="filters" style="display:flex;gap:6px;flex-wrap:wrap">'+marketPills+'</div></div>'+
+      '<div class="pbar panel">'+
+        '<input type="text" id="packScanBar" placeholder="'+escapeHtml(t("pack.scanPlaceholder"))+'" autocomplete="off">'+
+        '<button type="button" class="btn btn-primary" id="packNextBtn" '+(next?"":"disabled")+' style="flex:none">'+(next?t("pack.next",{code:next.order_code}):t("pack.noNext"))+'</button>'+
+        carrierExportBtns+
       '</div>'+
-      '<div class="panel-head" style="border:none;padding:0 0 4px"><h3 style="font-size:15px">Ready to ship, grouped by carrier</h3><span class="sub">'+orders.length+' order(s) awaiting packing across your visible markets</span></div>'+
-      '<div style="display:flex;flex-direction:column;gap:14px">'+groupsHtml+'</div>';
+      '<details class="panel pick"'+(pickOpen?' open':'')+'><summary><b>'+t("pack.pickList")+'</b> · '+t("pack.pickListSummary",{n:pick.totalUnits,o:pick.orderCount})+
+        '<button type="button" id="packCopyPick" style="float:right;min-height:32px;padding:3px 10px" class="btn btn-ghost btn-sm">'+t("pack.copy")+'</button></summary>'+
+        '<p class="sm">'+(pick.rows.map(function(r){ return '<span class="tag" style="margin:3px 4px 0 0">'+escapeHtml(r[0])+' <b>×'+r[1]+'</b></span>'; }).join("") || '<span style="color:var(--text-muted)">'+t("pack.pickListEmpty")+'</span>')+'</p>'+
+      '</details>'+
+      '<div class="rail">'+
+        packKanbanColumn("TODO", t("pack.colTodo"), mine, mf)+
+        packKanbanColumn("Ready_To_Ship", t("pack.colReady"), mine, mf)+
+        packKanbanColumn("Shipping", t("pack.colShipping"), mine, mf)+
+        packKanbanColumn("PROB", t("pack.colProb"), mine, mf)+
+      '</div>';
 
-    panel.querySelectorAll("[data-export]").forEach(function(btn){
+    panel.querySelectorAll("[data-pack-market]").forEach(function(btn){
       btn.addEventListener("click", function(){
-        var c = btn.getAttribute("data-export");
-        var list = byCarrier[c]||[];
+        state.packMarketFilter = btn.getAttribute("data-pack-market");
+        renderFulfillment();
+      });
+    });
+    panel.querySelectorAll("[data-pack-card]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var o = state.orders.find(function(x){ return x.id===btn.getAttribute("data-pack-card"); });
+        openPackCard(o);
+      });
+    });
+    panel.querySelectorAll("[data-pack-export]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var c = btn.getAttribute("data-pack-export");
+        var list = readyOrders.filter(function(o){ return (o.carrier||"7-Eleven")===c; });
         if(c==="7-Eleven") export7ElevenXlsx(list);
         else if(c==="FamilyMart") exportFamilyMartXlsx(list);
         else exportCarrierCsv(c, list);
       });
     });
-    panel.querySelectorAll("[data-pack]").forEach(function(btn){
-      btn.addEventListener("click", function(){ openPackShip(btn.getAttribute("data-pack")); });
+    var copyBtn = document.getElementById("packCopyPick");
+    if(copyBtn) copyBtn.addEventListener("click", function(){
+      var text = pick.rows.map(function(r){ return r[0]+" ×"+r[1]; }).join("\n");
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){ toast("Copied"); }).catch(function(){});
+      }
     });
-
-    var lookupInput = document.getElementById("trackingLookupInput");
-    var lookupBtn = document.getElementById("trackingLookupBtn");
-    if(lookupInput){
-      lookupInput.addEventListener("keydown", function(e){
-        // Same pattern as the pack-and-verify barcode field: a scanner
-        // types the code into whatever's focused and fires Enter right after.
-        if(e.key==="Enter"){ e.preventDefault(); lookupByTracking(lookupInput.value); }
+    var scanBar = document.getElementById("packScanBar");
+    if(scanBar){
+      scanBar.addEventListener("keydown", function(e){
+        if(e.key==="Enter"){ e.preventDefault(); lookupByTracking(scanBar.value); scanBar.value=""; }
       });
     }
-    if(lookupBtn){
-      lookupBtn.addEventListener("click", function(){ lookupByTracking(lookupInput ? lookupInput.value : ""); });
-    }
+    var nextBtn = document.getElementById("packNextBtn");
+    if(nextBtn) nextBtn.addEventListener("click", function(){
+      var o = nextPackableOrder(mine, mf, null);
+      openPackCard(o);
+    });
   }
 
-  // Reverse lookup for the "scan the label already on a packed box" step:
+  // Reverse lookup for the "scan the label already on a packed box" step:  // Reverse lookup for the "scan the label already on a packed box" step:
   // staff scan the code printed/stuck on the package (in this demo, the
   // order code doubles as that printed identifier, same as elsewhere the
   // app treats a printed code as a scannable barcode) or a carrier tracking
