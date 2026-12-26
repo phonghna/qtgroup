@@ -258,6 +258,8 @@
   /* ===== PNP-style compact tags + responsive "stack" table ===== */
   .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:color-mix(in srgb, var(--text-faint) 15%, transparent);white-space:nowrap;}
   .tag.mk{background:color-mix(in srgb, var(--ac2) 14%, transparent);color:var(--ac2);font-weight:600;}
+  tr.muted-row{opacity:.5;}
+  .up{color:var(--good);} .down{color:var(--critical);}
   .tag.New,.tag.Checked{background:color-mix(in srgb, var(--accent) 14%, transparent);color:var(--accent);}
   .tag.Ready_To_Ship{background:color-mix(in srgb, var(--ac2) 14%, transparent);color:var(--ac2);}
   .tag.Shipping,.tag.Schedule,.tag.Reconfirm,.tag.No_Stock{background:color-mix(in srgb, var(--pending) 16%, transparent);color:var(--pending);}
@@ -291,6 +293,49 @@
   .pick{margin-bottom:14px;padding:12px 16px;}
   .pick summary{cursor:pointer;list-style:none;min-height:32px;line-height:32px;}
   @media(max-width:760px){.rail{grid-template-columns:repeat(4,minmax(240px,85%));overflow-x:auto;}}
+  /* PNP-style Live Entry quick form */
+  .fm{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+  .fm label{font-size:13px;color:var(--text-muted);display:grid;gap:4px;}
+  .ses{margin-bottom:12px;}
+  .qe{border:2px solid var(--accent);display:grid;gap:10px;background:var(--surface);border-radius:var(--radius-m);padding:16px 18px;}
+  .qrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) minmax(0,.7fr) minmax(0,.8fr) 70px 100px auto;gap:8px;align-items:end;}
+  .qrow label{font-size:12px;color:var(--text-muted);display:grid;gap:3px;}
+  .qrow .pri{min-height:44px;font-size:16px;padding:8px 18px;}
+  .qrow.sub{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 110px minmax(0,1.4fr) minmax(0,1.4fr);}
+  .qrow.sub input,.qrow.sub select{min-height:36px;font-size:14px;padding:6px 8px;}
+  .qcust{font-size:14px;min-height:20px;}
+  .qcust .up{color:var(--good);}
+  .qcust .down{color:var(--critical);}
+  .qcust .warn{color:var(--pending);}
+  .qo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+  .qo:last-child{border:0;}
+  .qo.lost{opacity:.5;}
+  .qo .r{text-align:right;display:grid;gap:4px;justify-items:end;}
+  .qits{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;}
+  .xs{border:0;background:transparent;color:var(--critical);cursor:pointer;font-size:12px;padding:0 2px;}
+  .xs2{border:0;background:transparent;color:var(--ac2);cursor:pointer;font-size:12px;white-space:nowrap;}
+  /* PNP-style step funnel banner (Purchase Orders) */
+  .flow{display:flex;gap:6px;flex-wrap:wrap;list-style:none;padding:0;margin:0 0 14px;}
+  .flow li{padding:8px 14px;border-radius:20px;background:color-mix(in srgb, var(--text-muted) 10%, transparent);font-size:14px;}
+  .flow li b{margin-left:4px;}
+  .flow li.on{background:color-mix(in srgb, var(--ac2) 18%, transparent);color:var(--ac2);}
+  .flow li.bad{background:color-mix(in srgb, var(--accent) 14%, transparent);color:var(--accent);}
+  table.cal{border-collapse:separate;border-spacing:2px;font-size:12px;}
+  table.cal td,table.cal th{padding:0;border:0;text-align:center;}
+  table.cal td.cal-cell{width:26px;height:26px;border-radius:5px;background:color-mix(in srgb, var(--text-muted) 10%, transparent);}
+  table.cal td.cal-cell input{width:100%;height:100%;border:0;background:transparent;text-align:center;padding:0;font-size:12px;border-radius:5px;}
+  table.cal td.cal-cell.has-val{background:var(--ac2);}
+  table.cal td.cal-cell.has-val input{color:#fff;font-weight:600;}
+  table.cal th.cal-today{color:var(--accent);}
+  table.cal td.cal-name{text-align:left;padding-right:8px;white-space:nowrap;font-size:13px;}
+  .bars-cell .t{height:12px;background:color-mix(in srgb, var(--ac2) 15%, transparent);border-radius:6px;overflow:hidden;min-width:60px;}
+  .bars-cell .t i{display:block;height:100%;background:var(--ac2);border-radius:6px;}
+  @media(max-width:860px){
+    .qrow{grid-template-columns:1fr 1fr;}
+    .qrow .w2{grid-column:1/-1;}
+    .qrow.sub{grid-template-columns:1fr 1fr;}
+    .qrow .pri{grid-column:1/-1;}
+  }
   table.stack{width:100%;}
   @media (max-width: 760px){
     table.stack thead{display:none;}
@@ -754,11 +799,11 @@
           <button role="tab" data-tab="purchase-orders" data-i18n="nav.purchaseOrders" aria-selected="false">Đặt hàng đối tác</button>
           <button role="tab" data-tab="fulfillment" data-i18n="nav.fulfillment" aria-selected="false">Đóng hàng</button>
           <button role="tab" data-tab="inventory" data-i18n="nav.inventory" aria-selected="false">Kho &amp; nhập hàng</button>
-          <button role="tab" data-tab="returns" data-i18n="nav.returns" aria-selected="false">Hàng hoàn</button>
         </div>
 
         <div class="side-nav-group">
           <div class="side-nav-group-label" data-i18n="nav.groupMoney">Tiền</div>
+          <button role="tab" data-tab="profit" data-i18n="nav.profit" aria-selected="false">Lợi nhuận &amp; tiền</button>
           <button role="tab" data-tab="finance" data-i18n="nav.finance" aria-selected="false">Tài chính</button>
           <button role="tab" data-tab="reconciliation" data-i18n="nav.reconciliation" aria-selected="false">Đối soát tiền</button>
         </div>
@@ -766,7 +811,6 @@
         <div class="side-nav-group">
           <div class="side-nav-group-label" data-i18n="nav.groupTeam">Team</div>
           <button role="tab" data-tab="streamers" data-i18n="nav.streamers" aria-selected="false">Live &amp; lương</button>
-          <button role="tab" data-tab="channels" data-i18n="nav.channels" aria-selected="false">Kênh bán hàng</button>
           <button role="tab" data-tab="users" data-i18n="nav.users" aria-selected="false">Phân quyền</button>
         </div>
       </div>
@@ -855,11 +899,11 @@
       <!-- ===== FULFILLMENT TAB ===== -->
       <div class="tabpanel" id="panel-fulfillment" hidden></div>
 
-      <!-- ===== RETURNS TAB ===== -->
-      <div class="tabpanel" id="panel-returns" hidden></div>
-
       <!-- ===== STREAMERS TAB ===== -->
       <div class="tabpanel" id="panel-streamers" hidden></div>
+
+      <!-- ===== NET PROFIT & CASH TAB ===== -->
+      <div class="tabpanel" id="panel-profit" hidden></div>
 
       <!-- ===== FINANCE TAB ===== -->
       <div class="tabpanel" id="panel-finance" hidden></div>
@@ -868,7 +912,6 @@
       <div class="tabpanel" id="panel-reconciliation" hidden></div>
 
       <!-- ===== SALES CHANNELS TAB (Admin only) ===== -->
-      <div class="tabpanel" id="panel-channels" hidden></div>
 
       <!-- ===== USERS & ROLES TAB (Admin only) ===== -->
       <div class="tabpanel" id="panel-users" hidden></div>
@@ -959,7 +1002,7 @@
   </div>
   <div class="drawer-body" id="userBody"></div>
   <div class="drawer-foot">
-    <button class="btn btn-ghost" id="cancelUser">Cancel</button>
+    <button class="btn btn-ghost" id="cancelUser" data-i18n="users.cancel">Cancel</button>
     <button class="btn btn-primary" id="submitUser">Add user</button>
   </div>
 </div>
@@ -1019,15 +1062,15 @@
 <!-- ===== RECONCILIATION DEPOSIT DRAWER ===== -->
 <div class="drawer" id="reconDepositDrawer" aria-hidden="true">
   <div class="drawer-head">
-    <h2>Record money in</h2>
+    <h2 data-i18n="recon.depositTitle">Record money in</h2>
     <button class="drawer-close" id="closeReconDeposit" aria-label="Close">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2"/></svg>
     </button>
   </div>
   <div class="drawer-body" id="reconDepositBody"></div>
   <div class="drawer-foot">
-    <button class="btn btn-ghost" id="cancelReconDeposit">Cancel</button>
-    <button class="btn btn-primary" id="submitReconDeposit">Record</button>
+    <button class="btn btn-ghost" id="cancelReconDeposit" data-i18n="recon.cancel">Cancel</button>
+    <button class="btn btn-primary" id="submitReconDeposit" data-i18n="recon.record">Record</button>
   </div>
 </div>
 
@@ -1176,10 +1219,10 @@
     return STAFF_SEED.map(function(u){ return Object.assign({}, u); });
   }
   var TAB_ACCESS = {
-    Admin:   ["dashboard","alerts","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","reconciliation","channels","users"],
-    Manager: ["dashboard","alerts","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","reconciliation"],
-    CS:      ["dashboard","live-entry","orders","customers","inventory","returns","streamers"],
-    Packing: ["orders","inventory","purchase-orders","fulfillment","returns"]
+    Admin:   ["dashboard","alerts","live-entry","orders","customers","inventory","purchase-orders","fulfillment","streamers","profit","finance","reconciliation","users"],
+    Manager: ["dashboard","alerts","live-entry","orders","customers","inventory","purchase-orders","fulfillment","streamers","profit","finance","reconciliation"],
+    CS:      ["dashboard","live-entry","orders","customers","inventory","streamers"],
+    Packing: ["orders","inventory","purchase-orders","fulfillment"]
   };
   function myTabs(){ return state.user ? (TAB_ACCESS[state.user.role]||["orders"]) : ["orders"]; }
   function staffMarkets(u){ return u.markets==="ALL" ? ALL_MARKET_KEYS : u.markets; }
@@ -1244,6 +1287,7 @@
       "nav.fulfillment":"Đóng hàng",
       "nav.inventory":"Kho & nhập hàng",
       "nav.returns":"Hàng hoàn",
+      "nav.profit":"Lợi nhuận & tiền",
       "nav.finance":"Tài chính",
       "nav.reconciliation":"Đối soát tiền",
       "nav.streamers":"Live & lương",
@@ -1280,7 +1324,104 @@
       "orders.colProducts":"Sản phẩm","orders.colShipVia":"Giao",
       "orders.pageOf":"Trang {a}/{b}","orders.prev":"‹ Trước","orders.next":"Sau ›",
       "orders.allStreamers":"Mọi streamer","orders.allMonths":"Mọi tháng","orders.yourOrders":"Đơn của bạn: {n}",
-      "seg.Blocked":"Chặn","seg.Frequent canceller":"Hay huỷ","seg.VIP":"VIP","orders.noShip":"—",
+      "seg.Blocked":"Chặn","seg.Frequent canceller":"Hay huỷ","seg.VIP":"VIP","seg.Repeat buyer":"Mua lại","seg.Dormant":"Ngủ đông","seg.New":"Mới","orders.noShip":"—",
+      "live.title":"Chốt đơn live","live.subtitle":"Gõ tên/SĐT khách → sản phẩm → Enter. Cùng một khách chốt nhiều lần sẽ gộp vào một đơn.",
+      "live.newSession":"Bắt đầu phiên mới","live.confirmNewSession":"Xác nhận bắt đầu phiên mới?",
+      "live.market":"Thị trường","live.channel":"Kênh live","live.streamer":"Streamer","live.carrier":"Giao qua","live.storeCode":"Mã cửa hàng",
+      "live.custOrProd":"Tên khách hoặc SĐT","live.custOrProdPh":"Tên khách / 09xx…",
+      "live.product":"Sản phẩm","live.productPh":"Tên, mã hoặc quét mã vạch",
+      "live.size":"Size","live.color":"Màu","live.qty":"SL","live.price":"Giá","live.submit":"Chốt ↵",
+      "live.recipient":"Người nhận","live.phone":"SĐT","live.addr":"Mã cửa hàng / địa chỉ","live.note":"Ghi chú","live.notePh":"mã CK, màu…",
+      "live.newCustomerWarn":"Khách mới — nhớ hỏi SĐT và địa chỉ (có thể bổ sung sau).",
+      "live.ordersInSession":"Đơn trong phiên","live.items":"Món","live.sessionRevenue":"Doanh thu phiên","live.missingInfo":"Thiếu SĐT / địa chỉ",
+      "live.ordersInSessionTitle":"Đơn trong phiên này","live.ordersTodayTitle":"Tất cả đơn tạo hôm nay",
+      "live.viewAllToday":"Xem cả ngày","live.viewSessionOnly":"Chỉ phiên này",
+      "live.noOrdersYet":"Chưa có đơn nào trong phiên.","live.missingTag":"thiếu SĐT/địa chỉ",
+      "live.willMerge":"sẽ gộp vào {code}","live.edit":"Sửa","live.lostCount":"{n} lần huỷ/hoàn",
+      "po.title":"Đặt hàng đối tác","po.subtitle":"{n} PO đang mở, {m} quá hạn nhận hàng",
+      "po.flowDraft":"Nháp","po.flowSent":"Đã gửi, chờ nhận","po.flowPartial":"Nhận một phần","po.flowReceived":"Đã nhận","po.flowCancelled":"Đã huỷ",
+      "po.openCount":"PO đang mở","po.overdue":"Quá hạn","po.overdueSub":"quá ngày dự kiến nhận","po.committedValue":"Giá trị đang đặt","po.committedSub":"PO đang mở, theo giá vốn",
+      "po.receivedMonth":"Đã nhận trong tháng","po.searchPh":"Tìm mã PO hoặc nhà cung cấp…","po.newBtn":"+ Tạo PO mới",
+      "po.listTitle":"Danh sách đặt hàng","po.matches":"{n} kết quả","po.empty":"Không có PO nào khớp.",
+      "po.colCode":"Mã PO","po.colSupplier":"Nhà cung cấp","po.colItems":"Mặt hàng","po.colReceived":"Đã nhận / đặt","po.colTotal":"Tổng chi phí","po.colExpected":"Dự kiến nhận","po.colStatus":"Trạng thái",
+
+      "inv.title":"Kho: {n} mã, vốn tồn {val}","inv.subtitle":"Tồn = số trong kho − đã giữ chỗ cho đơn đang xử lý",
+      "inv.addProduct":"+ Mã hàng","inv.searchPh":"Tìm theo tên, mã hoặc mã vạch",
+      "inv.filterAll":"Mọi trạng thái","inv.stNegative":"Âm kho","inv.stLow":"Sắp hết","inv.stSlow":"Tồn lâu","inv.stOut":"Hết","inv.stOk":"Ổn",
+      "inv.colSku":"Mã","inv.colStock":"Tồn","inv.colSold30":"Bán 30 ngày","inv.colCover":"Đủ bán","inv.colCost":"Giá vốn","inv.colPrice":"Giá bán","inv.colValue":"Giá trị tồn","inv.colBarcode":"Mã vạch","inv.colStatus":"Trạng thái",
+      "inv.missingCost":"thiếu","inv.days":"{n} ngày","inv.negative":"âm","inv.noBarcode":"—","inv.edit":"Sửa","inv.empty":"Không có mã hàng nào khớp.",
+      "inv.returnsTitle":"Hàng hoàn","inv.returnsSub":"Nhập lại hàng hoàn vào kho chung","inv.returnsEmpty":"Không có đơn hoàn nào trong các thị trường bạn thấy.",
+      "inv.returnsCol1":"Mã đơn","inv.returnsCol2":"TT","inv.returnsCol3":"Khách","inv.returnsCol4":"Món","inv.returnsCol5":"Tổng","inv.returnsCol6":"Nhập kho",
+      "inv.restock":"Nhập lại kho","inv.restocked":"Đã nhập kho","inv.restockPending":"Chờ nhập kho",
+
+      "fin.title":"Tài chính: số dư sổ quỹ {balance}","fin.subtitle":"Sổ thu chi ghi trong app. Chỉ Admin và Manager xem được.",
+      "fin.addEntry":"+ Thu / chi","fin.kpiRevenue":"Doanh thu đơn","fin.kpiRevenueSub":"{nv} đơn hợp lệ / {n}",
+      "fin.kpiGrossProfit":"Lãi gộp (hàng − vốn − bao bì)","fin.missingCost":"Thiếu giá vốn","fin.kpiGrossProfitSub":"giá vốn mới phủ {pct}% doanh thu",
+      "fin.kpiCashFlow":"Tiền vào − ra","fin.kpiCashFlowSub":"vào {in} · ra {out}",
+      "fin.kpiAds":"Ads / đơn","fin.kpiAdsSub":"tổng ads {amount}",
+      "fin.cashFlowTitle":"Tiền vào và ra theo tháng","fin.cashFlowSub":"6 tháng gần nhất",
+      "fin.byCatTitle":"Chi theo hạng mục — {month}","fin.byCatEmpty":"Chưa có khoản chi.",
+      "fin.ledgerTitle":"Sổ thu chi — {month}","fin.ledgerCount":"{n} khoản","fin.ledgerEmpty":"Chưa có khoản nào tháng này.",
+      "fin.colDate":"Ngày","fin.colPerson":"Người","fin.colCategory":"Hạng mục","fin.colNote":"Chi tiết","fin.colAmount":"Số tiền (NT$)","fin.delete":"Xoá","fin.confirmDelete":"Xác nhận xoá?",
+
+      "recon.title":"Đối soát tiền: đơn vị vận chuyển đang giữ {total}","recon.subtitle":"Tiền đang giữ = tiền các đơn khách đã nhận (sau phí) − tiền đã chuyển về. Tính từ {start}.",
+      "recon.recordPayout":"+ Ghi tiền về","recon.holds":"{carrier} đang giữ",
+      "recon.excess":"Tiền về nhiều hơn đơn đã nhận {amount}","recon.awaiting":"{n} đơn chưa về tiền · lâu nhất {days} ngày","recon.fullyPaid":"Đã về đủ",
+      "recon.lastPayout":"Lần về gần nhất {date}: {amount}","recon.noPayout":"Chưa ghi lần tiền về nào",
+      "recon.byMonth":"{carrier} theo tháng","recon.colMonth":"Tháng","recon.colReceived":"Đơn đã nhận","recon.colOwed":"Phải về (sau phí)","recon.colPaid":"Đã về","recon.colRunning":"Còn giữ cuối tháng",
+      "recon.openingRow":"Số dư đầu kỳ ({start})","recon.noMonthData":"Chưa có dữ liệu từ ngày bắt đầu.",
+      "recon.payoutsHistory":"Các lần tiền về","recon.noPayoutsYet":"Chưa có. Bấm \"Ghi tiền về\" mỗi khi tài khoản nhận tiền.",
+      "recon.pendingTitle":"{carrier}: đơn chưa thấy tiền ({n})","recon.pendingSub":"Ước tính: tiền về được trừ dần cho đơn nhận hàng sớm nhất trước. Đơn nằm đây quá {days} ngày là dấu hiệu tiền về chậm hoặc thiếu.",
+      "recon.colOrder":"Mã đơn","recon.colReceivedDate":"Ngày nhận","recon.colOwedAmt":"Phải về","recon.colDays":"Số ngày","recon.partial":"(đã về {amount})",
+      "recon.noPending":"Không có đơn nào đang chờ tiền.",
+      "recon.excessWarn":"Tiền về đang nhiều hơn tổng đơn đã nhận {amount}: có thể CS chưa cập nhật \"Khách đã nhận\" cho một số đơn, phí cài cao hơn thực tế, hoặc số dư đầu kỳ chưa nhập.",
+      "recon.settingsTitle":"Cài đặt đối soát","recon.settingsSub":"ngày bắt đầu, số dư đầu kỳ, phí của từng đơn vị",
+      "recon.startDate":"Bắt đầu đối soát từ","recon.overdueDays":"Cảnh báo khi đơn chờ tiền quá (ngày)",
+      "recon.colCarrier":"Đơn vị","recon.colOpening":"Số dư đầu kỳ (đang treo lúc bắt đầu)","recon.colFeePer":"Phí mỗi kiện (NT$)","recon.colFeePct":"Phí %","recon.colFeeBase":"Tiền thu hộ tính trên",
+      "recon.baseTotal":"Tiền hàng + ship","recon.baseProd":"Chỉ tiền hàng","recon.saveSettings":"Lưu cài đặt",
+      "recon.settingsTip":"Gợi ý: chọn ngày bắt đầu là ngày mọi đơn đều đã nằm trong app. Số dư đầu kỳ = số tiền {carriers} còn chưa chuyển tại ngày đó (xem trên trang người bán, mục chờ chuyển tiền). Chưa rõ phí thì để 0 rồi điều chỉnh dần theo cột \"Còn giữ\".",
+      "recon.depositTitle":"Ghi tiền về","recon.depositCarrier":"Từ","recon.depositDate":"Ngày tiền về","recon.depositAmount":"Số tiền (NT$)","recon.depositNote":"Ghi chú","recon.depositNotePh":"vd: 7-Eleven chuyển kỳ 15–21/12","recon.depositHint":"Nhập đúng số tiền tài khoản nhận được. App tự ghi vào sổ quỹ.",
+      "recon.depositLedgerHint":"Khoản này sẽ được ghi vào sổ quỹ Tài chính dưới dạng thu, hạng mục \"{category}\".",
+      "recon.cancel":"Huỷ","recon.record":"Ghi",
+
+      "profit.title":"Lợi nhuận & tiền","profit.subtitle":"Lợi nhuận tính theo sổ quỹ: tiền thu từ bán hàng − mọi khoản chi kinh doanh. Không tính số dư đầu kỳ.",
+      "profit.cashHeading":"Tiền đang có","profit.kpiCashNow":"Tiền trong tài khoản","profit.kpiCashNowSub":"theo sổ quỹ",
+      "profit.kpiIncoming":"Sắp về (đơn vị vận chuyển đang giữ)","profit.kpiTotal":"Tổng tiền + sắp về","profit.kpiTotalSub":"tiền có thể dùng trong 1–2 tuần tới",
+      "profit.kpiInventory":"Hàng tồn kho (theo giá vốn)","profit.kpiInventorySub":"chỉ mã đã có giá vốn",
+      "profit.netHeading":"Lợi nhuận ròng tháng {month}","profit.rowRevenue":"Thu từ bán hàng","profit.rowExpense":"Chi kinh doanh",
+      "profit.rowNet":"Lợi nhuận ròng","profit.rowMargin":"Biên lợi nhuận","profit.excludedNote":"Không tính vào lợi nhuận: số dư đầu kỳ {amount}.",
+      "profit.ytdHeading":"Luỹ kế năm {year}","profit.colMonth":"Tháng","profit.colFlow":"Thu / chi","profit.colNet":"Lợi nhuận ròng","profit.legendIn":"Thu","profit.legendOut":"Chi","profit.clickMonth":"bấm một tháng để xem chi tiết",
+      "profit.empty":"Chưa có dữ liệu tài chính.",
+
+      "cust.title":"{n} khách, {pct}% quay lại mua","cust.subtitle":"Gộp đơn theo số điện thoại (nếu có), không thì theo tên.",
+      "cust.copyList":"Copy danh sách đang lọc","cust.copied":"Đã copy danh sách khách hàng",
+      "cust.repeatCard":"Khách quen (≥2 đơn)","cust.repeatSub":"mang lại {pct}% doanh thu",
+      "cust.newCard":"Khách mới (30 ngày)","cust.newSub":"mới mua lần đầu gần đây",
+      "cust.boomCard":"Hay huỷ hàng","cust.boomSub":"≥2 lần và ≥30% đơn huỷ/hoàn",
+      "cust.dormantCard":"Ngủ đông >60 ngày","cust.dormantSub":"khách quen lâu chưa mua",
+      "cust.searchPh":"Tìm tên hoặc SĐT","cust.allSegs":"Mọi nhóm",
+      "cust.colCust":"Khách","cust.colMarket":"Thị trường","cust.colOrders":"Đơn","cust.colLost":"Huỷ/hoàn","cust.colSpend":"Đã chi","cust.colLast":"Lần cuối","cust.colSeg":"Nhóm",
+      "cust.showing":"Hiện {shown}/{total} khách — dùng ô tìm hoặc nhóm để lọc.","cust.empty":"Không có khách nào khớp.",
+
+      "live.enterCustomer":"Nhập tên hoặc SĐT khách","live.enterProduct":"Sản phẩm không tồn tại",
+      "live.selectChannelFirst":"Chọn kênh live trước khi chốt","live.selectStreamerFirst":"Chọn streamer trước khi chốt",
+      "live.blockedConfirm":"⚠ Khách này đang bị CHẶN — bấm Chốt lần nữa nếu vẫn nhận đơn",
+      "live.addedToOrder":"Đã thêm {item} vào {code}","live.createdOrder":"Đã tạo {code} cho {name}",
+
+      "streamTab.title":"Live & lương","streamTab.subtitle":"Nhập giờ live thực tế từng ngày, dùng để tính lương bên dưới.",
+      "streamTab.hoursTitle":"Giờ live — {month}","streamTab.total":"Tổng",
+      "streamTab.perfTitle":"Hiệu quả theo streamer — {month}","streamTab.perfEmpty":"Chưa có đơn gán streamer — chọn streamer trên đơn Live để thấy số liệu ở đây.",
+      "streamTab.colStreamer":"Streamer","streamTab.colMarket":"TT","streamTab.colOrders":"Đơn","streamTab.colReceived":"Đã nhận","streamTab.colQty":"SL sản phẩm",
+      "streamTab.colRevenue":"Doanh thu","streamTab.colAvgOrder":"DT / đơn","streamTab.colAvgItem":"DT / SP","streamTab.colCancelRate":"Huỷ/hoàn",
+      "streamTab.payrollTitle":"Lương & hoa hồng — {month}: {amount}","streamTab.payrollNote":"Lương = lương cứng + giờ live × đơn giá giờ + doanh thu đơn đã nhận × % hoa hồng. Mức lương lưu theo người, dùng lại cho các tháng sau.",
+      "streamTab.postPayroll":"Ghi chi lương vào sổ quỹ","streamTab.confirmPost":"Xác nhận ghi vào sổ quỹ?",
+      "streamTab.colBase":"Lương cứng / tháng","streamTab.colRate":"NT$ / giờ","streamTab.colPct":"% hoa hồng","streamTab.colHours":"Giờ","streamTab.colReceivedRev":"DT đã nhận","streamTab.colPay":"Lương tháng",
+      "streamTab.mgmtStreamerTitle":"Streamer","streamTab.mgmtStreamerSub":"Thêm người mới — họ xuất hiện ngay ở form Chốt đơn live và các bộ lọc thị trường.",
+      "streamTab.mgmtChannelTitle":"Kênh live","streamTab.mgmtChannelSub":"Kênh ẩn sẽ không hiện trong danh sách chọn nữa khi tạo đơn mới (đơn cũ vẫn giữ nguyên tên kênh).",
+      "streamTab.namePh":"Tên streamer","streamTab.chanNamePh":"Tên kênh, VD: Shopee Mall","streamTab.add":"+ Thêm",
+      "streamTab.colOrdersMonth":"Đơn tháng này","streamTab.hide":"Ẩn","streamTab.unhide":"Bật lại","streamTab.dupe":"\"{name}\" đã tồn tại",
+      "streamTab.enterName":"Vui lòng nhập tên",
+
       "orders.emptyFiltered":"Không có đơn nào khớp với bộ lọc hiện tại.",
       "orders.emptyNone":"Chưa có đơn hàng nào — tạo đơn đầu tiên để bắt đầu.",
       "orders.statTotalOrders":"Tổng đơn hàng","orders.statRevenue":"Doanh thu","orders.statCompletionRate":"Tỷ lệ hoàn tất",
@@ -1294,7 +1435,19 @@
       "users.allMarkets":"Tất cả thị trường",
       "orders.statMarketsUnit":" thị trường · ",
       "orders.statReceived":" đã nhận",
-      "orders.needsAttentionSub":"Mới · xác nhận lại · hết hàng"
+      "orders.needsAttentionSub":"Mới · xác nhận lại · hết hàng",
+
+      "users.title":"Phân quyền","users.subtitle":"Bạn: {role}",
+      "users.accountsTitle":"Tài khoản đăng nhập ({n})","users.accountsSub":"Mỗi người đăng nhập bằng tên + mật khẩu bạn cấp. Vai trò quyết định họ thấy tab nào.",
+      "users.addAccount":"+ Tạo tài khoản",
+      "users.colUsername":"Tên đăng nhập","users.colDisplayName":"Tên hiển thị","users.colRole":"Vai trò","users.colScope":"Phạm vi thị trường","users.colStatus":"Trạng thái",
+      "users.statusActive":"Đang dùng","users.statusLocked":"Đã khoá",
+      "users.edit":"Sửa","users.lock":"Khoá","users.unlock":"Mở khoá","users.remove":"Xoá","users.confirmRemove":"Xác nhận xoá?","users.you":"(bạn)",
+      "users.whatRolesSee":"Vai trò thấy gì",
+      "users.formTitleAdd":"Tạo tài khoản","users.formTitleEdit":"Sửa tài khoản","users.submitAdd":"Tạo tài khoản","users.submitEdit":"Lưu thay đổi","users.cancel":"Huỷ",
+      "users.fsAccount":"Tài khoản","users.fsLogin":"Đăng nhập","users.fsCapabilities":"Vai trò này làm được gì",
+      "users.fullName":"Tên đầy đủ","users.role":"Vai trò","users.marketScope":"Phạm vi thị trường","users.scopeAlways":"Vai trò này luôn phủ mọi thị trường — không cần chọn.",
+      "users.username":"Tên đăng nhập","users.password":"Mật khẩu","users.newPassword":"Mật khẩu mới","users.keepCurrent":"(để trống nếu giữ nguyên)",
     },
     en: {
       "nav.dashboard":"Dashboard",
@@ -1341,6 +1494,7 @@
       "nav.fulfillment":"Fulfillment",
       "nav.inventory":"Inventory",
       "nav.returns":"Returns",
+      "nav.profit":"Net Profit & Cash",
       "nav.finance":"Finance",
       "nav.reconciliation":"Reconciliation",
       "nav.streamers":"Streamers",
@@ -1377,7 +1531,104 @@
       "orders.colProducts":"Products","orders.colShipVia":"Ship via",
       "orders.pageOf":"Page {a}/{b}","orders.prev":"‹ Prev","orders.next":"Next ›",
       "orders.allStreamers":"All streamers","orders.allMonths":"All months","orders.yourOrders":"Your orders: {n}",
-      "seg.Blocked":"Blocked","seg.Frequent canceller":"Freq. cancel","seg.VIP":"VIP","orders.noShip":"—",
+      "seg.Blocked":"Blocked","seg.Frequent canceller":"Freq. cancel","seg.VIP":"VIP","seg.Repeat buyer":"Repeat buyer","seg.Dormant":"Dormant","seg.New":"New","orders.noShip":"—",
+      "live.title":"Live Entry","live.subtitle":"Type customer name/phone → product → Enter. Repeat entries for the same customer merge into one order.",
+      "live.newSession":"Start new session","live.confirmNewSession":"Confirm start new session?",
+      "live.market":"Market","live.channel":"Live channel","live.streamer":"Streamer","live.carrier":"Ship via","live.storeCode":"Store code",
+      "live.custOrProd":"Customer name or phone","live.custOrProdPh":"Customer name / phone…",
+      "live.product":"Product","live.productPh":"Name, code or scan barcode",
+      "live.size":"Size","live.color":"Color","live.qty":"Qty","live.price":"Price","live.submit":"Capture ↵",
+      "live.recipient":"Recipient","live.phone":"Phone","live.addr":"Store code / address","live.note":"Note","live.notePh":"transfer code, color…",
+      "live.newCustomerWarn":"New customer — ask for phone and address (can fill in later).",
+      "live.ordersInSession":"Orders this session","live.items":"Items","live.sessionRevenue":"Session revenue","live.missingInfo":"Missing phone / address",
+      "live.ordersInSessionTitle":"Orders this session","live.ordersTodayTitle":"All orders created today",
+      "live.viewAllToday":"View all today","live.viewSessionOnly":"This session only",
+      "live.noOrdersYet":"No orders captured yet this session.","live.missingTag":"missing phone/address",
+      "live.willMerge":"will merge into {code}","live.edit":"Edit","live.lostCount":"{n} cancelled/returned",
+      "po.title":"Purchase Orders","po.subtitle":"{n} open PO(s), {m} overdue",
+      "po.flowDraft":"Draft","po.flowSent":"Sent, awaiting receipt","po.flowPartial":"Partially received","po.flowReceived":"Received","po.flowCancelled":"Cancelled",
+      "po.openCount":"Open purchase orders","po.overdue":"Overdue","po.overdueSub":"past expected arrival","po.committedValue":"Committed value","po.committedSub":"open POs, cost price",
+      "po.receivedMonth":"Received this month","po.searchPh":"Search PO code or supplier…","po.newBtn":"+ New purchase order",
+      "po.listTitle":"Purchase orders","po.matches":"{n} match(es)","po.empty":"No purchase orders match.",
+      "po.colCode":"PO code","po.colSupplier":"Supplier","po.colItems":"Items","po.colReceived":"Received / ordered","po.colTotal":"Total cost","po.colExpected":"Expected","po.colStatus":"Status",
+
+      "inv.title":"Inventory: {n} SKUs, value {val}","inv.subtitle":"Available = on hand − reserved for in-progress orders",
+      "inv.addProduct":"+ Add product","inv.searchPh":"Search product, SKU or barcode…",
+      "inv.filterAll":"All statuses","inv.stNegative":"Negative stock","inv.stLow":"Low stock","inv.stSlow":"Slow-moving","inv.stOut":"Out of stock","inv.stOk":"OK",
+      "inv.colSku":"SKU","inv.colStock":"On hand","inv.colSold30":"Sold 30d","inv.colCover":"Days of cover","inv.colCost":"Cost price","inv.colPrice":"Sale price","inv.colValue":"Stock value","inv.colBarcode":"Barcode","inv.colStatus":"Status",
+      "inv.missingCost":"missing","inv.days":"{n} days","inv.negative":"negative","inv.noBarcode":"—","inv.edit":"Edit","inv.empty":"No SKUs match.",
+      "inv.returnsTitle":"Returns","inv.returnsSub":"Restocking adds returned items back to shared inventory","inv.returnsEmpty":"No returned orders in your visible markets.",
+      "inv.returnsCol1":"Order code","inv.returnsCol2":"Mkt","inv.returnsCol3":"Customer","inv.returnsCol4":"Items","inv.returnsCol5":"Total","inv.returnsCol6":"Restock",
+      "inv.restock":"Restock items","inv.restocked":"Restocked","inv.restockPending":"Pending restock",
+
+      "fin.title":"Finance: ledger balance {balance}","fin.subtitle":"Entries recorded in the app. Visible to Admin and Manager only.",
+      "fin.addEntry":"+ Add entry","fin.kpiRevenue":"Order revenue","fin.kpiRevenueSub":"{nv} valid orders / {n}",
+      "fin.kpiGrossProfit":"Gross profit (goods − cost − packaging)","fin.missingCost":"Missing cost data","fin.kpiGrossProfitSub":"cost data covers {pct}% of revenue",
+      "fin.kpiCashFlow":"Cash in − out","fin.kpiCashFlowSub":"in {in} · out {out}",
+      "fin.kpiAds":"Ads / order","fin.kpiAdsSub":"total ads {amount}",
+      "fin.cashFlowTitle":"Cash in and out by month","fin.cashFlowSub":"last 6 months",
+      "fin.byCatTitle":"Expenses by category — {month}","fin.byCatEmpty":"No expenses recorded yet.",
+      "fin.ledgerTitle":"Ledger — {month}","fin.ledgerCount":"{n} entries","fin.ledgerEmpty":"No entries this month.",
+      "fin.colDate":"Date","fin.colPerson":"Person","fin.colCategory":"Category","fin.colNote":"Note","fin.colAmount":"Amount (NT$)","fin.delete":"Delete","fin.confirmDelete":"Confirm delete?",
+
+      "recon.title":"Reconciliation: carriers hold {total}","recon.subtitle":"Held = received orders (after fees) minus payouts recorded, since {start}.",
+      "recon.recordPayout":"+ Record payout","recon.holds":"{carrier} holds",
+      "recon.excess":"Payouts exceed receipts by {amount}","recon.awaiting":"{n} order(s) awaiting payout · oldest {days} day(s)","recon.fullyPaid":"Fully paid out",
+      "recon.lastPayout":"Last payout {date}: {amount}","recon.noPayout":"No payouts recorded yet",
+      "recon.byMonth":"{carrier} by month","recon.colMonth":"Month","recon.colReceived":"Orders received","recon.colOwed":"Owed (after fees)","recon.colPaid":"Paid out","recon.colRunning":"Running balance",
+      "recon.openingRow":"Opening balance ({start})","recon.noMonthData":"No data from the reconciliation start date yet.",
+      "recon.payoutsHistory":"Payouts recorded","recon.noPayoutsYet":"No payouts recorded yet — click \"Record payout\" whenever the account receives a transfer.",
+      "recon.pendingTitle":"{carrier}: orders awaiting payout ({n})","recon.pendingSub":"Estimate: payouts are matched to the oldest received orders first. Over {days} day(s) here is a sign the payout is late or short.",
+      "recon.colOrder":"Order","recon.colReceivedDate":"Received","recon.colOwedAmt":"Owed","recon.colDays":"Days","recon.partial":"(paid {amount})",
+      "recon.noPending":"No orders currently awaiting payout.",
+      "recon.excessWarn":"Payouts recorded are higher than the total of received orders by {amount} — double check that every delivered order is marked Received, that the fee settings below are correct, and that the opening balance is right.",
+      "recon.settingsTitle":"Reconciliation settings","recon.settingsSub":"start date, opening balance, fees per carrier",
+      "recon.startDate":"Reconcile from","recon.overdueDays":"Flag as overdue after (days)",
+      "recon.colCarrier":"Carrier","recon.colOpening":"Opening balance (already held at start)","recon.colFeePer":"Fee per order (NT$)","recon.colFeePct":"Fee %","recon.colFeeBase":"Fee charged on",
+      "recon.baseTotal":"Goods + shipping","recon.baseProd":"Goods only","recon.saveSettings":"Save settings",
+      "recon.settingsTip":"Tip: set the start date to when every order is already in the system. Opening balance is whatever {carriers} was already holding and not yet paid out as of that date — check each carrier's own seller portal. Leave fees at 0 and adjust later if the running balance drifts.",
+      "recon.depositTitle":"Record payout","recon.depositCarrier":"From","recon.depositDate":"Date received","recon.depositAmount":"Amount (NT$)","recon.depositNote":"Note","recon.depositNotePh":"e.g. 7-Eleven transfer, 15–21 Dec","recon.depositHint":"Enter exactly what the account received. The app records it in the ledger automatically.",
+      "recon.depositLedgerHint":"This is recorded in the Finance ledger as income, category \"{category}\".",
+      "recon.cancel":"Cancel","recon.record":"Record",
+
+      "profit.title":"Net Profit & Cash","profit.subtitle":"Profit is calculated from the ledger: sales income − all business expenses. Opening balances are not counted.",
+      "profit.cashHeading":"Cash on hand","profit.kpiCashNow":"Cash in accounts","profit.kpiCashNowSub":"per the ledger",
+      "profit.kpiIncoming":"Incoming (held by carriers)","profit.kpiTotal":"Total cash + incoming","profit.kpiTotalSub":"usable within 1–2 weeks",
+      "profit.kpiInventory":"Inventory (at cost)","profit.kpiInventorySub":"SKUs with a cost price only",
+      "profit.netHeading":"Net profit — {month}","profit.rowRevenue":"Sales income","profit.rowExpense":"Business expenses",
+      "profit.rowNet":"Net profit","profit.rowMargin":"Profit margin","profit.excludedNote":"Not counted toward profit: opening balance {amount}.",
+      "profit.ytdHeading":"Year to date {year}","profit.colMonth":"Month","profit.colFlow":"In / out","profit.colNet":"Net profit","profit.legendIn":"In","profit.legendOut":"Out","profit.clickMonth":"click a month to see detail",
+      "profit.empty":"No financial data yet.",
+
+      "cust.title":"{n} customers, {pct}% repeat buyers","cust.subtitle":"Grouped by phone number, or name when no phone is on file.",
+      "cust.copyList":"Copy filtered list","cust.copied":"Customer list copied",
+      "cust.repeatCard":"Repeat buyers (≥2 orders)","cust.repeatSub":"{pct}% of revenue",
+      "cust.newCard":"New customers (30d)","cust.newSub":"recently bought for the first time",
+      "cust.boomCard":"Frequent cancellers","cust.boomSub":"≥2 times and ≥30% cancelled/returned",
+      "cust.dormantCard":"Dormant >60 days","cust.dormantSub":"repeat buyers gone quiet",
+      "cust.searchPh":"Search name or phone","cust.allSegs":"All segments",
+      "cust.colCust":"Customer","cust.colMarket":"Market","cust.colOrders":"Orders","cust.colLost":"Lost","cust.colSpend":"Spent","cust.colLast":"Last order","cust.colSeg":"Segment",
+      "cust.showing":"Showing {shown}/{total} — use search or the filter to narrow.","cust.empty":"No customers match.",
+
+      "live.enterCustomer":"Enter the customer's name or phone","live.enterProduct":"Product not recognized",
+      "live.selectChannelFirst":"Pick a live channel before capturing","live.selectStreamerFirst":"Pick a streamer before capturing",
+      "live.blockedConfirm":"⚠ This customer is BLOCKED — press Capture again to accept anyway",
+      "live.addedToOrder":"Added {item} to {code}","live.createdOrder":"Created {code} for {name}",
+
+      "streamTab.title":"Live & Payroll","streamTab.subtitle":"Enter actual live hours each day, used for the payroll calculation below.",
+      "streamTab.hoursTitle":"Live hours — {month}","streamTab.total":"Total",
+      "streamTab.perfTitle":"Streamer performance — {month}","streamTab.perfEmpty":"No streamer-attributed orders yet — set a streamer on Live orders to see performance here.",
+      "streamTab.colStreamer":"Streamer","streamTab.colMarket":"Mkt","streamTab.colOrders":"Orders","streamTab.colReceived":"Received","streamTab.colQty":"Product qty",
+      "streamTab.colRevenue":"Revenue","streamTab.colAvgOrder":"Avg. order value","streamTab.colAvgItem":"Avg. product value","streamTab.colCancelRate":"Cancel/return",
+      "streamTab.payrollTitle":"Payroll — {month}: {amount}","streamTab.payrollNote":"Pay = base salary + hours × hourly rate + revenue of Received orders × commission %. Rates are saved per streamer and reused next month.",
+      "streamTab.postPayroll":"Post payroll to ledger","streamTab.confirmPost":"Confirm — post to ledger?",
+      "streamTab.colBase":"Base / month","streamTab.colRate":"NT$ / hour","streamTab.colPct":"Commission %","streamTab.colHours":"Hours","streamTab.colReceivedRev":"Received revenue","streamTab.colPay":"Monthly pay",
+      "streamTab.mgmtStreamerTitle":"Streamer","streamTab.mgmtStreamerSub":"Add a new streamer here — they appear right away in Live Entry and market filters.",
+      "streamTab.mgmtChannelTitle":"Live channels","streamTab.mgmtChannelSub":"A hidden channel no longer appears in the picker when creating new orders (existing orders keep their channel name).",
+      "streamTab.namePh":"Streamer name","streamTab.chanNamePh":"Channel name, e.g. Shopee Mall","streamTab.add":"+ Add",
+      "streamTab.colOrdersMonth":"Orders this month","streamTab.hide":"Hide","streamTab.unhide":"Unhide","streamTab.dupe":"\"{name}\" already exists",
+      "streamTab.enterName":"Please enter a name",
+
       "orders.emptyFiltered":"No orders match the current filters.",
       "orders.emptyNone":"No orders yet — create the first one to get started.",
       "orders.statTotalOrders":"Total orders","orders.statRevenue":"Revenue","orders.statCompletionRate":"Completion rate",
@@ -1391,7 +1642,19 @@
       "users.allMarkets":"All markets",
       "orders.statMarketsUnit":" market(s) · ",
       "orders.statReceived":" received",
-      "orders.needsAttentionSub":"New · reconfirm · out of stock"
+      "orders.needsAttentionSub":"New · reconfirm · out of stock",
+
+      "users.title":"Users & Roles","users.subtitle":"You: {role}",
+      "users.accountsTitle":"Login accounts ({n})","users.accountsSub":"Everyone signs in with a username + password you set. Role decides which tabs they see.",
+      "users.addAccount":"+ Create account",
+      "users.colUsername":"Username","users.colDisplayName":"Display name","users.colRole":"Role","users.colScope":"Market scope","users.colStatus":"Status",
+      "users.statusActive":"Active","users.statusLocked":"Locked",
+      "users.edit":"Edit","users.lock":"Lock","users.unlock":"Unlock","users.remove":"Remove","users.confirmRemove":"Confirm remove?","users.you":"(you)",
+      "users.whatRolesSee":"What each role sees",
+      "users.formTitleAdd":"Create account","users.formTitleEdit":"Edit account","users.submitAdd":"Create account","users.submitEdit":"Save changes","users.cancel":"Cancel",
+      "users.fsAccount":"Account","users.fsLogin":"Login","users.fsCapabilities":"What this role can do",
+      "users.fullName":"Full name","users.role":"Role","users.marketScope":"Market scope","users.scopeAlways":"This role always covers every market — no need to pick.",
+      "users.username":"Username","users.password":"Password","users.newPassword":"New password","users.keepCurrent":"(leave blank to keep current)"
     }
   };
   function getStoredLang(){
@@ -1455,6 +1718,7 @@
     orders: [],
     inventory: [],
     channels: [],
+    streamers: [],
     customers: [],
     announcements: [],
     messages: [],
@@ -1481,6 +1745,7 @@
     packCarrier: "",
     packTracking: "",
     liveSession: null,
+    liveShowAllToday: false,
     purchaseOrders: [],
     poItems: [],
     poDetailId: null,
@@ -1644,6 +1909,30 @@
   function seedChannelsFallback(){
     return CHANNELS.map(function(name, i){ return {id:"ch"+(i+1), name:name}; });
   }
+  function seedStreamersFallback(){
+    var rows = [];
+    Object.keys(STREAMERS).forEach(function(mk){
+      STREAMERS[mk].forEach(function(name){ rows.push({id:"st"+(rows.length+1), name:name, market:mk}); });
+    });
+    return rows;
+  }
+  // Visible (non-hidden) sales channels, for pickers on new orders. Historical
+  // orders keep whatever channel name they were created with even after that
+  // channel is hidden here — hiding only narrows future choices.
+  function visibleChannels(){
+    return state.channels.filter(function(c){ return !c.hidden; });
+  }
+  function visibleChannelNames(){
+    var vis = visibleChannels();
+    return vis.length ? vis.map(function(c){ return c.name; }) : (state.channels.length ? [] : CHANNELS);
+  }
+  // Managed streamer names for one market (falls back to the hardcoded
+  // STREAMERS table only until the managed collection has been seeded).
+  function streamersForMarket(market){
+    var managed = state.streamers.filter(function(s){ return s.market===market && !s.hidden; }).map(function(s){ return s.name; });
+    if(state.streamers.length) return managed;
+    return STREAMERS[market] || [];
+  }
 
   function computeTotal(o){
     return o.items.reduce(function(s,it){ return s+it.qty*it.price; },0) + (o.shipping_fee||0);
@@ -1675,16 +1964,16 @@
     if(state.activeTab==="inventory") renderInventory();
     if(state.activeTab==="purchase-orders") renderPurchaseOrders();
     if(state.activeTab==="fulfillment") renderFulfillment();
-    if(state.activeTab==="returns") renderReturns();
+    
     if(state.activeTab==="streamers") renderStreamers();
+    if(state.activeTab==="profit") renderProfitTab();
     if(state.activeTab==="finance") renderFinance();
     if(state.activeTab==="reconciliation") renderReconciliation();
-    if(state.activeTab==="channels") renderChannels();
     if(state.activeTab==="users") renderUsers();
     renderAlertsBadge();
   }
 
-  var db = null, ordersCol = null, inventoryCol = null, logsCol = null, announcementsCol = null, messagesCol = null, staffCol = null, channelsCol = null, customersCol = null, purchaseOrdersCol = null, cashLedgerCol = null, reconSettingsCol = null, streamerHoursCol = null, streamerPayCol = null;
+  var db = null, ordersCol = null, inventoryCol = null, logsCol = null, announcementsCol = null, messagesCol = null, staffCol = null, channelsCol = null, customersCol = null, purchaseOrdersCol = null, cashLedgerCol = null, reconSettingsCol = null, streamerHoursCol = null, streamerPayCol = null, streamersCol = null;
 
   function logAction(type, note, orderCode){
     var entry = {type:type, note:note||"", order_code:orderCode||"", by:state.user?state.user.name:"—", at:new Date().toISOString()};
@@ -1711,6 +2000,7 @@
       messagesCol = db.collection("messages");
       staffCol = db.collection("staff");
       channelsCol = db.collection("channels");
+      streamersCol = db.collection("streamers");
       customersCol = db.collection("customers");
       purchaseOrdersCol = db.collection("purchase_orders");
       cashLedgerCol = db.collection("cash_ledger");
@@ -1794,6 +2084,15 @@
         console.warn("channels snapshot error", err);
         if(!state.channels.length){ state.channels = seedChannelsFallback(); renderAll(); }
       }));
+      dbUnsubscribers.push(streamersCol.onSnapshot(function(snap){
+        state.streamers = snap.docs.map(function(d){ var v=d.data(); v.id=d.id; return v; })
+          .sort(function(a,b){ return a.name.localeCompare(b.name); });
+        if(!state.streamers.length && !state._stSeeded){ state._stSeeded=true; seedStreamersFallback().forEach(function(s){ streamersCol.doc(s.id).set(s).catch(function(){}); }); }
+        renderAll();
+      }, function(err){
+        console.warn("streamers snapshot error", err);
+        if(!state.streamers.length){ state.streamers = seedStreamersFallback(); renderAll(); }
+      }));
       dbUnsubscribers.push(customersCol.onSnapshot(function(snap){
         state.customers = snap.docs.map(function(d){ var v=d.data(); v.id=d.id; return v; });
         renderAll();
@@ -1836,6 +2135,7 @@
       state.orders = seedOrdersFallback();
       state.inventory = seedInventoryFallback();
       state.channels = seedChannelsFallback();
+      state.streamers = seedStreamersFallback();
       state.customers = [];
       state.purchaseOrders = [];
       state.cashLedger = [];
@@ -1875,6 +2175,7 @@
         await wipeCollection(announcementsCol);
         await wipeCollection(messagesCol);
         await wipeCollection(channelsCol);
+        await wipeCollection(streamersCol);
         await wipeCollection(customersCol);
         await wipeCollection(purchaseOrdersCol);
         await wipeCollection(cashLedgerCol);
@@ -1924,12 +2225,19 @@
           var chid = ch.id; delete ch.id;
           await channelsCol.doc(chid).set(ch);
         }
+        var freshSt = seedStreamersFallback();
+        for(var stI=0;stI<freshSt.length;stI++){
+          var sr = freshSt[stI];
+          var srid = sr.id; delete sr.id;
+          await streamersCol.doc(srid).set(sr);
+        }
         // snapshots refresh state.* automatically via onSnapshot
       } else {
         state.staff = seedStaffFallback();
         state.orders = seedOrdersFallback();
         state.inventory = seedInventoryFallback();
         state.channels = seedChannelsFallback();
+        state.streamers = seedStreamersFallback();
         state.customers = [];
         state.purchaseOrders = [];
         state.cashLedger = [];
@@ -2092,7 +2400,7 @@
   /* ============================================================
      TAB SWITCHING
   ============================================================ */
-  var ALL_TABS = ["dashboard","alerts","live-entry","orders","customers","inventory","purchase-orders","fulfillment","returns","streamers","finance","reconciliation","channels","users"];
+  var ALL_TABS = ["dashboard","alerts","live-entry","orders","customers","inventory","purchase-orders","fulfillment","streamers","profit","finance","reconciliation","users"];
 
   function switchTab(tab){
     if(myTabs().indexOf(tab)<0) tab = "orders";
@@ -2786,14 +3094,14 @@
 
     var marketOpts = MARKETS.filter(function(m){ return mine.indexOf(m.key)>=0; })
       .map(function(m){ return '<option value="'+m.key+'"'+(m.key===market?" selected":"")+'>'+m.code+' — '+marketLabel(m.key)+'</option>'; }).join("");
-    var channelSource = state.channels.length ? state.channels.map(function(c){ return c.name; }) : CHANNELS;
+    var channelSource = visibleChannelNames();
     var channelOpts = channelSource.map(function(c){ return '<option value="'+c+'">'+c+'</option>'; }).join("");
     var typeOpts = ORDER_TYPES.map(function(t){ return '<option value="'+t+'"'+(t===type?" selected":"")+'>'+t+'</option>'; }).join("");
     var picOpts = PICS.map(function(p){ return '<option value="'+p+'"'+(state.user&&p===state.user.name?" selected":"")+'>'+p+'</option>'; }).join("");
     var carrierElPre = document.getElementById("f_carrier");
     var carrierPre = carrierElPre ? carrierElPre.value : CARRIERS[0];
     var carrierOpts = CARRIERS.map(function(c){ return '<option value="'+c+'"'+(c===carrierPre?" selected":"")+'>'+c+'</option>'; }).join("");
-    var streamerList = STREAMERS[market] || [];
+    var streamerList = streamersForMarket(market);
     var streamerOpts = '<option value="">— none —</option>' + streamerList.map(function(s){ return '<option value="'+s+'">'+s+'</option>'; }).join("");
 
     var catalog = catalogProducts();
@@ -3017,7 +3325,7 @@
      `live_session_id` so repeat entries for the same customer within
      the session merge into one order instead of creating duplicates.)
   ============================================================ */
-  var _liveEntrySessionIdRendered = undefined;
+  var _liveEntryRenderedKey = undefined;
 
   function newLiveSessionId(){ return "live_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7); }
 
@@ -3028,10 +3336,48 @@
     }catch(e){}
   }
 
+  // PNP auto-starts a fresh session each calendar day (SES.id.slice(0,10)!==TODAY)
+  // rather than gating the quick-entry form behind an explicit "start session"
+  // step. Mirror that here: a session always exists once this tab is opened,
+  // with sensible defaults, and its settings (market/channel/streamer/carrier)
+  // stay editable in a compact bar above the form at all times.
+  function ensureLiveSessionForToday(){
+    var today = new Date().toISOString().slice(0,10);
+    if(state.liveSession && String(state.liveSession.startedAt||"").slice(0,10)===today) return;
+    var mine = myMarkets();
+    var market = (state.liveSession && mine.indexOf(state.liveSession.market)>=0) ? state.liveSession.market : mine[0];
+    state.liveSession = {
+      id: newLiveSessionId(),
+      market: market,
+      channel: visibleChannelNames().length ? visibleChannelNames()[0] : CHANNELS[0],
+      streamer: "",
+      carrier: CARRIERS[0],
+      storeCode: "",
+      startedAt: new Date().toISOString(),
+      startedBy: state.user ? state.user.name : "—"
+    };
+    saveLiveSessionToStorage(state.liveSession);
+  }
+
   function liveSessionOrders(){
     if(!state.liveSession) return [];
     var sid = state.liveSession.id;
     return state.orders.filter(function(o){ return o.live_session_id===sid; });
+  }
+
+  // PNP's "Xem cả ngày" toggle: every Live-entry order created today, across
+  // every session that existed today, scoped to the markets this role can see.
+  function allTodayLiveOrders(){
+    var mine = myMarkets();
+    var today = new Date().toISOString().slice(0,10);
+    return state.orders.filter(function(o){
+      return o.order_type==="Live" && mine.indexOf(o.market)>=0 && String(o.order_date||"").slice(0,10)===today;
+    });
+  }
+
+  function liveVisibleOrders(){
+    var list = state.liveShowAllToday ? allTodayLiveOrders() : liveSessionOrders();
+    return list.slice().sort(function(a,b){ return new Date(b.order_date)-new Date(a.order_date); });
   }
 
   function findLiveMergeTarget(phone, name){
@@ -3069,7 +3415,62 @@
     return null;
   }
 
-  function startLiveSession(){
+  var isLivePhone = function(v){ return /^[+\d][\d\s.\-]{7,}$/.test(String(v||"").trim()); };
+
+  // PNP's qeCust(): looks up the typed name/phone against the customer index
+  // and renders an inline hint line — existing customer + segment tags, a
+  // blocked/frequent-canceller warning, or a plain "new customer" notice.
+  function liveCustomerLookup(nameOrPhone, explicitPhone){
+    var uPh = isLivePhone(nameOrPhone) ? nameOrPhone.trim() : "";
+    var phone = (explicitPhone||uPh||"").trim();
+    var dg = normalizePhoneDigits(phone);
+    var name = uPh ? "" : (nameOrPhone||"").trim();
+    var key = dg ? ("phone:"+dg) : (name ? ("name:"+name.toLowerCase()) : null);
+    if(!key) return {c:null, key:null, uPh:uPh};
+    var all = buildCustomerIndex();
+    var c = all.find(function(x){ return x.key===key; }) || null;
+    return {c:c, key:key, uPh:uPh};
+  }
+
+  function renderLiveCustInfo(){
+    var el = document.getElementById("q_custinfo");
+    var f = document.getElementById("qe");
+    if(!el || !f) return;
+    var userVal = (f.q_user.value||"").trim();
+    var phoneVal = (f.q_phone.value||"").trim();
+    if(!userVal && !phoneVal){ el.innerHTML = ""; return; }
+    var look = liveCustomerLookup(userVal, phoneVal);
+    if(!look.key){ el.innerHTML = ""; return; }
+    var c = look.c;
+    if(!c){
+      el.innerHTML = '<span class="warn">'+escapeHtml(t("live.newCustomerWarn"))+'</span>';
+      return;
+    }
+    var bad = c.seg.indexOf("Blocked")>=0 || c.seg.indexOf("Frequent canceller")>=0;
+    var segHtml = orderSegTags(c);
+    var ex = state.liveSession ? state.orders.find(function(o){
+      return o.live_session_id===state.liveSession.id && o.status==="New" && customerKeyFor(o)===c.key;
+    }) : null;
+    el.innerHTML =
+      '<span class="'+(bad?'down':'up')+'">'+(bad?'⚠':'★')+' '+escapeHtml(c.name||c.phone)+' · '+c.n+' '+escapeHtml(t("live.ordersInSession")).toLowerCase()+' · '+fmtMoney(c.revenue)+' · '+escapeHtml(t("live.lostCount",{n:c.nLost}))+'</span>'+
+      (segHtml?' '+segHtml:'')+
+      (ex ? ' <span class="tag Checked">'+escapeHtml(t("live.willMerge",{code:ex.order_code}))+'</span>' : '');
+  }
+
+  function liveArmedConfirm(btn, label, confirmLabel, action){
+    if(btn.dataset.armed==="1"){
+      clearTimeout(btn._armTimer);
+      btn.dataset.armed = "";
+      action();
+    } else {
+      btn.dataset.armed = "1";
+      var prev = btn.textContent;
+      btn.textContent = confirmLabel;
+      btn._armTimer = setTimeout(function(){ btn.dataset.armed=""; btn.textContent=prev; }, 3000);
+    }
+  }
+
+  function startNewLiveSession(){
     var marketEl = document.getElementById("ls_market");
     var channelEl = document.getElementById("ls_channel");
     var streamerEl = document.getElementById("ls_streamer");
@@ -3084,7 +3485,7 @@
     state.liveSession = {
       id: newLiveSessionId(),
       market: market,
-      channel: channelEl ? channelEl.value : (state.channels.length?state.channels[0].name:CHANNELS[0]),
+      channel: channelEl ? channelEl.value : (visibleChannelNames().length?visibleChannelNames()[0]:CHANNELS[0]),
       streamer: streamerEl ? streamerEl.value : "",
       carrier: carrier,
       storeCode: storeCodeEl ? storeCodeEl.value.trim() : "",
@@ -3097,266 +3498,194 @@
     renderAll();
   }
 
-  function endLiveSession(){
-    if(!state.liveSession) return;
-    logAction("LiveSessionEnded", liveSessionOrders().length+" order(s) this session", "");
-    state.liveSession = null;
-    saveLiveSessionToStorage(null);
-    toast("Live session ended");
-    renderAll();
-  }
-
-  function renderLiveSessionBar(){
+  // PNP's top bar: always-visible session settings (market/channel/streamer/
+  // carrier), editable inline, plus a "Bắt đầu phiên mới" button that resets
+  // the session (so a fresh streamer/channel starts a clean group of orders
+  // to merge into) — never a screen that blocks the quick-entry form.
+  function renderLiveSessionSettings(){
     var el = document.getElementById("liveSessionBar");
-    if(!el) return;
+    if(!el || !state.liveSession) return;
     var ses = state.liveSession;
+    var mine = myMarkets();
+    var marketOpts = MARKETS.filter(function(m){ return mine.indexOf(m.key)>=0; })
+      .map(function(m){ return '<option value="'+m.key+'"'+(ses.market===m.key?' selected':'')+'>'+m.code+' — '+marketLabel(m.key)+'</option>'; }).join("");
+    var channelSource = visibleChannelNames();
+    var channelOpts = channelSource.map(function(c){ return '<option value="'+escapeHtml(c)+'"'+(ses.channel===c?' selected':'')+'>'+escapeHtml(c)+'</option>'; }).join("");
+    var streamerOpts = '<option value="">—</option>' + streamersForMarket(ses.market).map(function(s){ return '<option value="'+escapeHtml(s)+'"'+(ses.streamer===s?' selected':'')+'>'+escapeHtml(s)+'</option>'; }).join("");
+    var carrierOpts = CARRIERS.map(function(c){ return '<option value="'+c+'"'+(ses.carrier===c?' selected':'')+'>'+c+'</option>'; }).join("");
 
-    if(!ses){
-      var mine = myMarkets();
-      var marketOpts = MARKETS.filter(function(m){ return mine.indexOf(m.key)>=0; })
-        .map(function(m){ return '<option value="'+m.key+'">'+m.code+' — '+marketLabel(m.key)+'</option>'; }).join("");
-      var channelSource = state.channels.length ? state.channels.map(function(c){ return c.name; }) : CHANNELS;
-      var channelOpts = channelSource.map(function(c){ return '<option value="'+c+'">'+c+'</option>'; }).join("");
-      var market0 = mine[0];
-      var streamerOpts = '<option value="">— none —</option>' + (STREAMERS[market0]||[]).map(function(s){ return '<option value="'+s+'">'+s+'</option>'; }).join("");
-      var carrierOpts = CARRIERS.map(function(c){ return '<option value="'+c+'">'+c+'</option>'; }).join("");
-
-      el.innerHTML =
-        '<div class="panel">' +
-          '<div class="panel-head"><h3>Start a live session</h3><span class="sub">Set market, channel and streamer once — then capture orders as fast as they come in during the live</span></div>' +
-          '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">' +
-            '<div class="row2">' +
-              '<div class="field"><label>Market</label><select id="ls_market">'+marketOpts+'</select></div>' +
-              '<div class="field"><label>Sales channel</label><select id="ls_channel">'+channelOpts+'</select></div>' +
-            '</div>' +
-            '<div class="row2">' +
-              '<div class="field"><label>Streamer (optional)</label><select id="ls_streamer">'+streamerOpts+'</select></div>' +
-              '<div class="field"><label>Ship via</label><select id="ls_carrier">'+carrierOpts+'</select></div>' +
-            '</div>' +
-            '<div class="row2" id="ls_storecode_row"></div>' +
-            '<div><button type="button" class="btn btn-primary" id="btnStartLiveSession">Start session</button></div>' +
-          '</div>' +
-        '</div>';
-
-      function paintStoreCodeRow(){
-        var carrier = document.getElementById("ls_carrier").value;
-        var row = document.getElementById("ls_storecode_row");
-        row.innerHTML = needsStoreCode(carrier)
-          ? '<div class="field"><label>Pickup store code</label><input id="ls_storecode" type="text" inputmode="numeric" placeholder="e.g. 014771"></div>'
-          : '';
-      }
-      paintStoreCodeRow();
-      document.getElementById("ls_market").addEventListener("change", function(){
-        var m = document.getElementById("ls_market").value;
-        var opts = '<option value="">— none —</option>' + (STREAMERS[m]||[]).map(function(s){ return '<option value="'+s+'">'+s+'</option>'; }).join("");
-        document.getElementById("ls_streamer").innerHTML = opts;
-      });
-      document.getElementById("ls_carrier").addEventListener("change", paintStoreCodeRow);
-      document.getElementById("btnStartLiveSession").addEventListener("click", startLiveSession);
-      return;
-    }
-
-    var mkt = MARKET_BY_KEY[ses.market];
     el.innerHTML =
-      '<div class="panel">' +
-        '<div class="panel-head">' +
-          '<h3>Live session — '+escapeHtml(ses.channel)+'</h3>' +
-          '<span class="sub">'+mkt.name+(ses.streamer?' · '+escapeHtml(ses.streamer):'')+' · '+escapeHtml(ses.carrier)+(ses.storeCode?' ('+escapeHtml(ses.storeCode)+')':'')+' · started '+fmtDateTime(ses.startedAt)+'</span>' +
+      '<div class="panel ses">' +
+        '<div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
+          '<div><h1 style="margin:0;font-size:22px">'+escapeHtml(t("live.title"))+'</h1><p class="sub" style="margin:4px 0 0">'+escapeHtml(t("live.subtitle"))+'</p></div>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="btnNewLiveSession">'+escapeHtml(t("live.newSession"))+'</button>' +
         '</div>' +
-        '<div style="padding:12px 18px;display:flex;gap:10px">' +
-          '<button type="button" class="btn btn-ghost btn-sm" id="btnEndLiveSession">End session</button>' +
+        '<div class="fm" style="padding:14px 18px 16px">' +
+          '<label>'+escapeHtml(t("live.market"))+'<select id="ls_market">'+marketOpts+'</select></label>' +
+          '<label>'+escapeHtml(t("live.channel"))+'<select id="ls_channel">'+channelOpts+'</select></label>' +
+          '<label>'+escapeHtml(t("live.streamer"))+'<select id="ls_streamer">'+streamerOpts+'</select></label>' +
+          '<label>'+escapeHtml(t("live.carrier"))+'<select id="ls_carrier">'+carrierOpts+'</select></label>' +
+          (needsStoreCode(ses.carrier)?('<label>'+escapeHtml(t("live.storeCode"))+'<input id="ls_storecode" type="text" inputmode="numeric" value="'+escapeHtml(ses.storeCode||"")+'"></label>'):'') +
         '</div>' +
       '</div>';
-    document.getElementById("btnEndLiveSession").addEventListener("click", function(){
-      var btn = this;
-      if(btn.dataset.armed==="1"){
-        clearTimeout(btn._armTimer);
-        endLiveSession();
-      } else {
-        btn.dataset.armed = "1";
-        btn.textContent = "Confirm end session?";
-        btn._armTimer = setTimeout(function(){ btn.dataset.armed=""; btn.textContent="End session"; }, 3000);
-      }
+
+    function persistSettingsField(){
+      state.liveSession.market = document.getElementById("ls_market").value;
+      state.liveSession.channel = document.getElementById("ls_channel").value;
+      state.liveSession.streamer = document.getElementById("ls_streamer").value;
+      state.liveSession.carrier = document.getElementById("ls_carrier").value;
+      var scEl = document.getElementById("ls_storecode");
+      state.liveSession.storeCode = scEl ? scEl.value.trim() : "";
+      saveLiveSessionToStorage(state.liveSession);
+    }
+    document.getElementById("ls_market").addEventListener("change", function(){
+      var m = document.getElementById("ls_market").value;
+      var opts = '<option value="">—</option>' + streamersForMarket(m).map(function(s){ return '<option value="'+escapeHtml(s)+'">'+escapeHtml(s)+'</option>'; }).join("");
+      document.getElementById("ls_streamer").innerHTML = opts;
+      persistSettingsField();
     });
+    document.getElementById("ls_channel").addEventListener("change", persistSettingsField);
+    document.getElementById("ls_streamer").addEventListener("change", persistSettingsField);
+    document.getElementById("ls_carrier").addEventListener("change", function(){
+      persistSettingsField();
+      renderLiveSessionSettings();
+    });
+    var scInput = document.getElementById("ls_storecode");
+    if(scInput) scInput.addEventListener("blur", persistSettingsField);
+
+    document.getElementById("btnNewLiveSession").addEventListener("click", function(){
+      liveArmedConfirm(this, t("live.newSession"), t("live.confirmNewSession"), startNewLiveSession);
+    });
+  }
+
+  function liveSessionStats(){
+    var list = liveSessionOrders().filter(function(o){ return !CUST_LOST[o.status]; });
+    var items = list.reduce(function(a,o){ return a+(o.items||[]).reduce(function(s,it){ return s+it.qty; },0); },0);
+    var revenue = list.reduce(function(a,o){ return a+(o.total_amount!=null?o.total_amount:computeTotal(o)); },0);
+    var miss = list.filter(function(o){ return !o.phone || !o.address; }).length;
+    return {n:list.length, items:items, revenue:revenue, miss:miss};
   }
 
   function renderLiveStatsRow(){
     var el = document.getElementById("liveStatsRow");
-    if(!el) return;
-    if(!state.liveSession){ el.innerHTML=""; return; }
-    var list = liveSessionOrders();
-    var items = list.reduce(function(s,o){ return s+o.items.reduce(function(s2,it){ return s2+it.qty; },0); },0);
-    var revenue = list.reduce(function(s,o){ return s+(o.total_amount!=null?o.total_amount:computeTotal(o)); },0);
-    var missingPhone = list.filter(function(o){ return !o.phone; }).length;
-    var missingAddr = list.filter(function(o){ return !o.address; }).length;
-
+    if(!el || !state.liveSession) return;
+    var s = liveSessionStats();
     el.innerHTML =
-      '<div class="stat"><div class="label">Orders this session</div><div class="value num">'+list.length+'</div></div>' +
-      '<div class="stat"><div class="label">Items sold</div><div class="value num">'+items+'</div></div>' +
-      '<div class="stat"><div class="label">Revenue</div><div class="value num">'+fmtMoney(revenue)+'</div></div>' +
-      '<div class="stat'+((missingPhone||missingAddr)?" attn":"")+'"><div class="label">Missing phone / address</div><div class="value num">'+missingPhone+' / '+missingAddr+'</div></div>';
+      '<div class="stat"><div class="label">'+escapeHtml(t("live.ordersInSession"))+'</div><div class="value num">'+s.n+'</div></div>' +
+      '<div class="stat"><div class="label">'+escapeHtml(t("live.items"))+'</div><div class="value num">'+s.items+'</div></div>' +
+      '<div class="stat"><div class="label">'+escapeHtml(t("live.sessionRevenue"))+'</div><div class="value num">'+fmtMoney(s.revenue)+'</div></div>' +
+      '<div class="stat'+(s.miss?' attn':'')+'"><div class="label">'+escapeHtml(t("live.missingInfo"))+'</div><div class="value num">'+s.miss+'</div></div>';
   }
 
-  function renderLiveSessionTable(){
-    var el = document.getElementById("liveSessionTablePanel");
-    if(!el) return;
-    if(!state.liveSession){ el.innerHTML=""; return; }
-    var list = liveSessionOrders().slice().sort(function(a,b){ return new Date(b.order_date)-new Date(a.order_date); });
-    var rowsHtml = list.map(function(o){
-      var meta = STATUS_META[o.status]||{label:o.status,group:"neutralst"};
-      var qty = o.items.reduce(function(s,it){ return s+it.qty; },0);
-      var flags = [];
-      if(!o.phone) flags.push('<span class="badge" style="background:var(--pending-bg);color:var(--pending);border-color:var(--pending-border)">No phone</span>');
-      if(!o.address) flags.push('<span class="badge" style="background:var(--pending-bg);color:var(--pending);border-color:var(--pending-border)">No address</span>');
-      return '<tr class="clickable" data-open-order="'+o.id+'">' +
-        '<td class="cell-code">'+escapeHtml(o.order_code)+'</td>' +
-        '<td class="cell-cust"><div class="name">'+escapeHtml(o.customer_name||"—")+'</div><div class="sub">'+escapeHtml(o.phone||"")+'</div></td>' +
-        '<td class="num">'+qty+'</td>' +
-        '<td class="num">'+fmtMoney(o.total_amount!=null?o.total_amount:computeTotal(o))+'</td>' +
-        '<td><span class="badge" style="background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)">'+statusLabel(o.status)+'</span></td>' +
-        '<td>'+(flags.join(" ")||'<span style="color:var(--text-faint)">—</span>')+'</td>' +
-      '</tr>';
-    }).join("");
-
-    el.innerHTML =
-      '<div class="panel">' +
-        '<div class="panel-head"><h3>Orders this session</h3><span class="sub">'+list.length+' order(s) · click a row to open it, confirm status, or fill in missing info</span></div>' +
-        '<div class="table-scroll"><table><thead><tr><th>Order code</th><th>Customer</th><th>Qty</th><th>Total</th><th>Status</th><th>Flags</th></tr></thead>' +
-        '<tbody>'+(rowsHtml||'')+'</tbody></table></div>' +
-        (list.length?'':'<div class="empty-state"><div>No orders captured yet this session — use the form above.</div></div>') +
-      '</div>';
-
-    el.querySelectorAll("[data-open-order]").forEach(function(tr){
-      tr.addEventListener("click", function(){ openDetail(tr.getAttribute("data-open-order")); });
-    });
-  }
-
-  function renderLiveEntryForm(){
-    var el = document.getElementById("liveEntryFormPanel");
-    if(!el) return;
-    if(!state.liveSession){ el.innerHTML=""; return; }
-
+  // PNP's qe form: one dense row (customer/phone, product, size, color, qty,
+  // price, submit) plus a secondary row for delivery details — Enter on any
+  // field captures the line, repeat entries for the same customer (within
+  // this session) merge into their existing New order instead of creating a
+  // duplicate.
+  function renderLiveQuickForm(){
+    var el = document.getElementById("liveQuickFormPanel");
+    if(!el || !state.liveSession) return;
     var catalog = catalogProducts();
     var productOptionsDatalist = catalog.map(function(p){ return '<option value="'+escapeHtml(p.name)+'">'; }).join("");
+    var ses = state.liveSession;
+    var addrPlaceholder = needsStoreCode(ses.carrier) ? t("live.storeCode") : t("live.addr");
 
     el.innerHTML =
-      '<div class="panel">' +
-        '<div class="panel-head"><h3>Quick entry</h3><span class="sub">Type or scan, press Enter to capture — repeat entries matching the same phone (or name) merge into one order</span></div>' +
-        '<div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px">' +
-          '<div class="row2">' +
-            '<div class="field"><label>Customer name / handle</label><input id="le_customer" type="text" placeholder="e.g. Nguyen Thi Lan" autocomplete="off"></div>' +
-            '<div class="field"><label>Phone (preferred match key)</label><input id="le_phone" type="text" placeholder="09xx xxx xxx" autocomplete="off" inputmode="tel"></div>' +
-          '</div>' +
-          '<div id="le_custWarning"></div>' +
-          '<div class="field"><label>Address (optional — can fill in later)</label><input id="le_address" type="text" placeholder="Street, district, city" autocomplete="off"></div>' +
-          '<div class="row2">' +
-            '<div class="field"><label>Product (type to search or scan barcode)</label><input id="le_product" type="text" list="liveProductList" autocomplete="off" placeholder="e.g. Bonita Top, or scan barcode"></div>' +
-            '<div class="field"><label>Variant</label><select id="le_variant"><option>—</option></select></div>' +
-          '</div>' +
-          '<div class="row2">' +
-            '<div class="field"><label>Qty</label><input id="le_qty" type="number" min="1" value="1"></div>' +
-            '<div class="field"><label>Unit price</label><input id="le_price" type="number" min="0" placeholder="auto-filled from catalog"></div>' +
-          '</div>' +
-          '<datalist id="liveProductList">'+productOptionsDatalist+'</datalist>' +
-          '<div style="display:flex;gap:10px">' +
-            '<button type="button" class="btn btn-primary" id="btnLiveSubmit">+ Add &amp; next (Enter)</button>' +
-            '<button type="button" class="btn btn-ghost" id="btnLiveNewCustomer">New customer</button>' +
-          '</div>' +
+      '<form class="card qe" id="qe" autocomplete="off">' +
+        '<div class="qrow">' +
+          '<label>'+escapeHtml(t("live.custOrProd"))+'<input id="q_user" autocomplete="off" required placeholder="'+escapeHtml(t("live.custOrProdPh"))+'"></label>' +
+          '<label class="w2">'+escapeHtml(t("live.product"))+'<input id="q_p" list="liveProductList" autocomplete="off" required placeholder="'+escapeHtml(t("live.productPh"))+'"></label>' +
+          '<label>'+escapeHtml(t("live.size"))+'<input id="q_s"></label>' +
+          '<label>'+escapeHtml(t("live.color"))+'<input id="q_c"></label>' +
+          '<label class="n">'+escapeHtml(t("live.qty"))+'<input id="q_q" type="number" min="1" value="1"></label>' +
+          '<label class="n">'+escapeHtml(t("live.price"))+'<input id="q_u" type="number" min="0"></label>' +
+          '<button type="button" class="pri btn btn-primary" id="btnLiveSubmit">'+escapeHtml(t("live.submit"))+'</button>' +
         '</div>' +
-      '</div>';
+        '<datalist id="liveProductList">'+productOptionsDatalist+'</datalist>' +
+        '<div id="q_custinfo" class="qcust"></div>' +
+        '<div class="qrow sub">' +
+          '<label>'+escapeHtml(t("live.recipient"))+'<input id="q_cust"></label>' +
+          '<label>'+escapeHtml(t("live.phone"))+'<input id="q_phone" inputmode="tel"></label>' +
+          '<label>'+escapeHtml(t("live.carrier"))+'<select id="q_by">'+CARRIERS.map(function(c){ return '<option'+(ses.carrier===c?' selected':'')+'>'+c+'</option>'; }).join("")+'</select></label>' +
+          '<label class="w2">'+escapeHtml(t("live.addr"))+'<input id="q_addr" placeholder="'+escapeHtml(addrPlaceholder)+'"></label>' +
+          '<label class="w2">'+escapeHtml(t("live.note"))+'<input id="q_note" placeholder="'+escapeHtml(t("live.notePh"))+'"></label>' +
+        '</div>' +
+      '</form>';
 
-    function resolveAndFillProduct(){
-      var text = document.getElementById("le_product").value;
-      var resolved = resolveLiveProduct(text);
-      var variantSel = document.getElementById("le_variant");
-      var priceInput = document.getElementById("le_price");
-      if(resolved){
-        if(resolved.product.variants){
-          variantSel.innerHTML = resolved.product.variants.map(function(v){ return '<option value="'+v+'"'+(v===resolved.variant?" selected":"")+'>'+v+'</option>'; }).join("");
-          variantSel.disabled = false;
-        } else {
-          variantSel.innerHTML = '<option>—</option>';
-          variantSel.disabled = true;
-        }
-        if(!priceInput.value) priceInput.value = resolved.price;
-      }
-    }
-
-    document.getElementById("le_product").addEventListener("change", resolveAndFillProduct);
-    document.getElementById("le_product").addEventListener("blur", resolveAndFillProduct);
-    document.getElementById("le_phone").addEventListener("blur", checkLiveCustomerWarning);
-    document.getElementById("le_customer").addEventListener("blur", checkLiveCustomerWarning);
-    checkLiveCustomerWarning();
-
-    ["le_customer","le_phone","le_address","le_product","le_variant","le_qty","le_price"].forEach(function(id){
+    var f = document.getElementById("qe");
+    ["q_user","q_p","q_s","q_c","q_q","q_u"].forEach(function(id){
       document.getElementById(id).addEventListener("keydown", function(e){
-        if(e.key==="Enter"){ e.preventDefault(); submitLiveEntry(); }
+        if(e.key==="Enter"){ e.preventDefault(); submitLiveQuickEntry(); }
       });
     });
-
-    document.getElementById("btnLiveSubmit").addEventListener("click", submitLiveEntry);
-    document.getElementById("btnLiveNewCustomer").addEventListener("click", function(){
-      document.getElementById("le_customer").value = "";
-      document.getElementById("le_phone").value = "";
-      document.getElementById("le_address").value = "";
-      document.getElementById("le_customer").focus();
-      checkLiveCustomerWarning();
-    });
-
-    setTimeout(function(){ var c=document.getElementById("le_customer"); if(c) c.focus(); }, 30);
+    f.q_user.addEventListener("input", renderLiveCustInfo);
+    f.q_phone.addEventListener("input", renderLiveCustInfo);
+    document.getElementById("btnLiveSubmit").addEventListener("click", submitLiveQuickEntry);
+    setTimeout(function(){ var c=document.getElementById("q_user"); if(c) c.focus(); }, 30);
   }
 
-  async function submitLiveEntry(){
-    if(!state.liveSession){ toast("Start a live session first"); return; }
-    var custEl = document.getElementById("le_customer");
-    var phoneEl = document.getElementById("le_phone");
-    var addrEl = document.getElementById("le_address");
-    var prodEl = document.getElementById("le_product");
-    var variantEl = document.getElementById("le_variant");
-    var qtyEl = document.getElementById("le_qty");
-    var priceEl = document.getElementById("le_price");
-    if(!custEl || !prodEl) return;
-
-    var name = custEl.value.trim();
-    var phone = phoneEl.value.trim();
-    var address = addrEl.value.trim();
-    if(!name && !phone){ toast("Enter at least a customer name or phone number"); custEl.focus(); return; }
-
-    var resolved = resolveLiveProduct(prodEl.value);
-    if(!resolved){ toast("Product not recognized — pick from the list or scan a known barcode"); prodEl.focus(); return; }
-
-    var variant = resolved.product.variants ? (variantEl.value||resolved.product.variants[0]) : null;
-    var qty = parseFloat(qtyEl.value)||1;
-    var price = parseFloat(priceEl.value);
-    if(isNaN(price)) price = resolved.price;
-
-    var item = {product:resolved.product.name, variant:variant, qty:qty, price:price};
+  async function submitLiveQuickEntry(){
     var ses = state.liveSession;
-    var target = findLiveMergeTarget(phone, name);
-    var resultCode = "";
+    if(!ses){ toast("Start a live session first"); return; }
+    var f = document.getElementById("qe");
+    if(!f) return;
 
+    if(!ses.channel || !String(ses.channel).trim()){ toast(t("live.selectChannelFirst")); document.getElementById("ls_channel")?.focus(); return; }
+
+    var userVal = f.q_user.value.trim();
+    if(!userVal){ toast(t("live.enterCustomer")); f.q_user.focus(); return; }
+
+    var resolved = resolveLiveProduct(f.q_p.value);
+    if(!resolved){ toast(t("live.enterProduct")); f.q_p.focus(); return; }
+
+    var uPh = isLivePhone(userVal) ? userVal : "";
+    var name = uPh ? "" : userVal;
+    var phone = (f.q_phone.value||"").trim() || uPh;
+
+    var look = liveCustomerLookup(userVal, phone);
+    if(look.c && look.c.seg.indexOf("Blocked")>=0 && f.dataset.blockok!==look.key){
+      f.dataset.blockok = look.key;
+      toast(t("live.blockedConfirm"));
+      return;
+    }
+
+    var size = f.q_s.value.trim(), color = f.q_c.value.trim();
+    var variant = [size,color].filter(Boolean).join(" / ") || null;
+    var qty = Math.max(1, parseFloat(f.q_q.value)||1);
+    var price = f.q_u.value===""? (resolved.price||0) : (parseFloat(f.q_u.value)||0);
+    var item = {product:resolved.product.name, variant:variant, qty:qty, price:price};
+
+    var recipient = f.q_cust.value.trim() || name || userVal;
+    var recipientPhone = phone;
+    var addr = f.q_addr.value.trim();
+    var carrier = f.q_by.value;
+    var note = f.q_note.value.trim();
+
+    var target = findLiveMergeTarget(recipientPhone, userVal);
     if(target){
       var newItems = target.items.concat([item]);
       var newTotal = newItems.reduce(function(s,it){ return s+it.qty*it.price; },0) + (target.shipping_fee||0);
-      var newPhone = target.phone || phone;
-      var newAddr = target.address || address;
-      target.items = newItems; target.total_amount = newTotal; target.phone = newPhone; target.address = newAddr;
+      var upd = {items:newItems, total_amount:newTotal};
+      if(!target.phone && recipientPhone) upd.phone = recipientPhone;
+      if(!target.address && addr) upd.address = addr;
+      target.items = newItems; target.total_amount = newTotal;
+      if(upd.phone) target.phone = upd.phone;
+      if(upd.address) target.address = upd.address;
       if(db && ordersCol){
-        try{
-          await ordersCol.doc(target.id).update({items:newItems, total_amount:newTotal, phone:newPhone, address:newAddr});
-        }catch(e){ console.warn("live entry merge failed", e); toast("Could not add to the order — please try again"); return; }
+        try{ await ordersCol.doc(target.id).update(upd); }
+        catch(e){ console.warn("live entry merge failed", e); toast("Could not add to the order — please try again"); return; }
       }
-      resultCode = target.order_code;
-      toast("Added "+item.product+" to order "+resultCode);
+      logAction("OrderCreated", "Live entry +item · "+item.product, target.order_code);
+      toast(t("live.addedToOrder",{item:item.product, code:target.order_code}));
     } else {
       var preview = nextOrderCode(ses.market);
       var now = new Date().toISOString();
       var order = {
         order_code: preview.code, market: ses.market, period: preview.period, order_date: now,
-        customer_name: name || "(no name)", phone: phone, address: address,
+        customer_name: recipient || "(no name)", phone: recipientPhone, address: addr,
         channel: ses.channel, order_type: "Live", pic: state.user?state.user.name:"—",
-        streamer: ses.streamer||"", carrier: ses.carrier, store_code: needsStoreCode(ses.carrier)?ses.storeCode:"",
-        tracking_number:"", restocked:false, status:"New", note:"",
+        streamer: ses.streamer||"", carrier: carrier, store_code: needsStoreCode(carrier)?addr:"",
+        tracking_number:"", restocked:false, status:"New", note:note,
         items:[item], shipping_fee: SHIPPING_FEE_DEFAULT,
         status_history:[{status:"New", at:now, by: state.user?state.user.name:"—"}],
         live_session_id: ses.id
@@ -3371,46 +3700,120 @@
         order.id = uid();
         state.orders.unshift(order);
       }
-      resultCode = order.order_code;
       logAction("OrderCreated", "Live entry · "+item.product, order.order_code);
-      toast("Order "+resultCode+" created");
+      toast(t("live.createdOrder",{name:recipient||userVal, code:order.order_code}));
     }
 
-    prodEl.value = "";
-    if(variantEl){ variantEl.innerHTML = '<option>—</option>'; }
-    qtyEl.value = 1;
-    priceEl.value = "";
+    f.q_p.value = ""; f.q_s.value=""; f.q_c.value="";
+    f.q_q.value = 1; f.q_u.value = "";
+    delete f.dataset.blockok;
     renderLiveStatsRow();
-    renderLiveSessionTable();
-    checkLiveCustomerWarning();
-    prodEl.focus();
+    renderLiveOrderList();
+    renderLiveCustInfo();
+    f.q_p.focus();
+  }
+
+  async function liveQuickDeleteItem(orderId, ix){
+    var o = state.orders.find(function(x){ return x.id===orderId; });
+    if(!o) return;
+    var items = (o.items||[]).filter(function(_,i){ return i!==ix; });
+    if(!items.length){
+      if(db && ordersCol){ try{ await ordersCol.doc(orderId).update({status:"Cancel"}); }catch(e){ toast("Could not cancel — please try again"); return; } }
+      o.status = "Cancel";
+      toast(o.order_code+" cancelled");
+    } else {
+      var total = items.reduce(function(s,it){ return s+it.qty*it.price; },0) + (o.shipping_fee||0);
+      if(db && ordersCol){ try{ await ordersCol.doc(orderId).update({items:items, total_amount:total}); }catch(e){ toast("Could not remove the item — please try again"); return; } }
+      o.items = items; o.total_amount = total;
+    }
+    renderLiveStatsRow();
+    renderLiveOrderList();
+  }
+
+  // PNP's qo card: code+market tag, customer+recipient, missing-info and
+  // segment tags inline, item chips (removable while still New), total +
+  // status on the right, an Edit link routed to the existing order detail
+  // drawer rather than a new quick-edit modal (same scoping call already
+  // made for the Fulfillment Kanban rebuild: reuse the proven drawer).
+  function liveOrderCardHtml(o, custByKey){
+    var cust = custByKey[customerKeyFor(o)];
+    var segHtml = orderSegTags(cust);
+    var lost = CUST_LOST[o.status];
+    var missing = (!o.phone || !o.address) ? ' <span class="tag seg bad">'+escapeHtml(t("live.missingTag"))+'</span>' : '';
+    var total = o.total_amount!=null ? o.total_amount : computeTotal(o);
+    var canEditItems = o.status==="New";
+    var itemsHtml = (o.items||[]).map(function(it, ix){
+      var lbl = it.variant ? it.product+" ("+it.variant+")" : it.product;
+      return '<span class="tag">'+escapeHtml(lbl)+' ×'+it.qty+' · '+fmtMoney(it.qty*it.price)+
+        (canEditItems ? ' <button type="button" class="xs" data-del-item="'+o.id+'" data-ix="'+ix+'" aria-label="'+escapeHtml(t("live.edit"))+'">×</button>' : '') +
+        '</span>';
+    }).join(" ");
+    return '<div class="qo'+(lost?' lost':'')+'" data-live-order="'+o.id+'">' +
+      '<div><span class="h"><b>'+escapeHtml(o.order_code)+'</b> <span class="tag mk">'+escapeHtml(marketLabel(o.market))+'</span> ' +
+        '<b>'+escapeHtml(o.customer_name||"")+'</b> <span class="sm" style="color:var(--text-muted)">'+escapeHtml(o.phone||"")+'</span>'+missing+(segHtml?' '+segHtml:'')+'</span>' +
+      '<div class="qits">'+itemsHtml+'</div></div>' +
+      '<div class="r"><b class="num">'+fmtMoney(total)+'</b>' +
+      '<span class="tag '+escapeHtml(o.status)+'">'+escapeHtml(statusLabel(o.status))+'</span>' +
+      '<button type="button" class="xs2" data-live-edit="'+o.id+'">'+escapeHtml(t("live.edit"))+'</button></div>' +
+    '</div>';
+  }
+
+  function renderLiveOrderList(){
+    var el = document.getElementById("liveOrderListPanel");
+    if(!el || !state.liveSession) return;
+    var list = liveVisibleOrders();
+    var custByKey = {};
+    buildCustomerIndex().forEach(function(c){ custByKey[c.key] = c; });
+    var title = state.liveShowAllToday ? t("live.ordersTodayTitle") : t("live.ordersInSessionTitle");
+    var toggleLabel = state.liveShowAllToday ? t("live.viewSessionOnly") : t("live.viewAllToday");
+
+    el.innerHTML =
+      '<div class="card" style="margin-top:14px">' +
+        '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">' +
+          '<h2 style="margin:0;font-size:16px">'+escapeHtml(title)+'</h2>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="btnLiveToggleScope">'+escapeHtml(toggleLabel)+'</button>' +
+        '</div>' +
+        '<div style="margin-top:8px">' +
+        (list.length ? list.map(function(o){ return liveOrderCardHtml(o, custByKey); }).join("") : '<p style="color:var(--text-muted)">'+escapeHtml(t("live.noOrdersYet"))+'</p>') +
+        '</div>' +
+      '</div>';
+
+    document.getElementById("btnLiveToggleScope").addEventListener("click", function(){
+      state.liveShowAllToday = !state.liveShowAllToday;
+      renderLiveOrderList();
+    });
+    el.querySelectorAll("[data-del-item]").forEach(function(btn){
+      btn.addEventListener("click", function(e){
+        e.stopPropagation();
+        liveQuickDeleteItem(btn.getAttribute("data-del-item"), parseInt(btn.getAttribute("data-ix"),10));
+      });
+    });
+    el.querySelectorAll("[data-live-edit]").forEach(function(btn){
+      btn.addEventListener("click", function(e){
+        e.stopPropagation();
+        openDetail(btn.getAttribute("data-live-edit"));
+      });
+    });
   }
 
   function renderLiveEntry(){
     var panel = document.getElementById("panel-live-entry");
     if(!panel) return;
-    var sid = state.liveSession ? state.liveSession.id : null;
-    var firstBuild = (_liveEntrySessionIdRendered !== sid) || !panel.firstChild;
+    ensureLiveSessionForToday();
+    var sid = state.liveSession.id;
 
-    if(firstBuild){
+    if(_liveEntryRenderedKey !== sid || !panel.firstChild){
       panel.innerHTML =
-        '<div id="liveSessionBar" style="margin-bottom:16px"></div>' +
-        '<div class="stats" id="liveStatsRow" style="margin-bottom:16px"></div>' +
-        '<div id="liveEntryFormPanel" style="margin-bottom:16px"></div>' +
-        '<div id="liveSessionTablePanel"></div>';
-      _liveEntrySessionIdRendered = sid;
-      renderLiveSessionBar();
-      renderLiveEntryForm();
+        '<div id="liveSessionBar" style="margin-bottom:14px"></div>' +
+        '<div id="liveQuickFormPanel" style="margin-bottom:14px"></div>' +
+        '<div class="stats" id="liveStatsRow" style="margin-bottom:0"></div>' +
+        '<div id="liveOrderListPanel"></div>';
+      _liveEntryRenderedKey = sid;
+      renderLiveSessionSettings();
+      renderLiveQuickForm();
     }
-    if(state.liveSession){
-      renderLiveStatsRow();
-      renderLiveSessionTable();
-    } else {
-      var statsEl = document.getElementById("liveStatsRow");
-      var tableEl = document.getElementById("liveSessionTablePanel");
-      if(statsEl) statsEl.innerHTML = "";
-      if(tableEl) tableEl.innerHTML = "";
-    }
+    renderLiveStatsRow();
+    renderLiveOrderList();
   }
 
 
@@ -3511,6 +3914,20 @@
       return '<span class="badge" style="background:var(--'+g+'-bg);color:var(--'+g+');border-color:var(--'+g+'-border)">'+s+'</span>';
     }).join(" ");
   }
+  // PNP-style pill tags for the Customers list (matching Orders/Inventory/
+  // Fulfillment's .tag treatment, superseding custSegBadges' bordered
+  // .badge style for the main table — the detail drawer still uses
+  // custSegBadges for now).
+  var CUST_SEG_TAG_CLASS = {
+    "Blocked":"seg bad", "Frequent canceller":"seg bad", "VIP":"seg vip",
+    "Repeat buyer":"", "Dormant":"", "New":""
+  };
+  function custSegTags(c){
+    return c.seg.map(function(s){
+      var cls = CUST_SEG_TAG_CLASS[s]!==undefined ? CUST_SEG_TAG_CLASS[s] : "";
+      return '<span class="tag'+(cls?" "+cls:"")+'">'+escapeHtml(t("seg."+s))+'</span>';
+    }).join(" ");
+  }
 
   async function setCustomerFlag(key, flag, note){
     var id = customerDocId(key);
@@ -3541,47 +3958,55 @@
     var repeat = all.filter(function(c){ return c.nValid>=2; });
     var totalRevenue = all.reduce(function(s,c){ return s+c.revenue; },0);
     var repeatRevenue = repeat.reduce(function(s,c){ return s+c.revenue; },0);
-    var blocked = all.filter(function(c){ return c.seg.indexOf("Blocked")>=0; }).length;
+    var newCount = all.filter(function(c){ return c.seg.indexOf("New")>=0; }).length;
+    var boom = all.filter(function(c){ return c.seg.indexOf("Frequent canceller")>=0; }).length;
     var dormant = all.filter(function(c){ return c.seg.indexOf("Dormant")>=0; }).length;
+    var repeatPct = totalRevenue ? Math.round(repeatRevenue/totalRevenue*100) : 0;
+    var overallRepeatPct = all.length ? Math.round(repeat.length/all.length*100) : 0;
 
     var segOptions = ["VIP","Repeat buyer","Frequent canceller","Dormant","New","Blocked"];
-    var segOpts = '<option value="">All segments</option>' + segOptions.map(function(s){
-      return '<option value="'+s+'"'+(custSegFilter===s?" selected":"")+'>'+s+'</option>';
+    var segOpts = '<option value="">'+escapeHtml(t("cust.allSegs"))+'</option>' + segOptions.map(function(s){
+      return '<option value="'+s+'"'+(custSegFilter===s?" selected":"")+'>'+escapeHtml(t("seg."+s))+'</option>';
     }).join("");
 
     var rowsHtml = rows.slice(0,150).map(function(c){
+      var marketTags = Object.keys(c.markets).map(function(m){ return '<span class="tag mk">'+escapeHtml(marketLabel(m))+'</span>'; }).join(" ");
       return '<tr class="clickable" data-open-cust="'+escapeHtml(c.key)+'">'+
-        '<td class="cell-cust"><div class="name">'+escapeHtml(c.name||"(no name)")+'</div><div class="sub">'+escapeHtml(c.phone||"—")+'</div></td>'+
-        '<td>'+Object.keys(c.markets).map(function(m){ return MARKET_BY_KEY[m]?MARKET_BY_KEY[m].code:m; }).join(" · ")+'</td>'+
-        '<td class="num">'+c.n+'</td>'+
-        '<td class="num">'+c.nLost+'</td>'+
-        '<td class="num">'+fmtMoney(c.revenue)+'</td>'+
-        '<td class="num">'+fmtDate(c.last)+'</td>'+
-        '<td>'+(custSegBadges(c)||'<span style="color:var(--text-faint)">—</span>')+'</td>'+
+        '<td class="cell-cust" data-l="'+escapeHtml(t("cust.colCust"))+'"><div class="name">'+escapeHtml(c.name||"(no name)")+'</div><div class="sub">'+escapeHtml(c.phone||"—")+'</div></td>'+
+        '<td data-l="'+escapeHtml(t("cust.colMarket"))+'">'+marketTags+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("cust.colOrders"))+'">'+c.n+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("cust.colLost"))+'">'+(c.nLost?'<span style="color:var(--critical)">'+c.nLost+'</span>':c.nLost)+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("cust.colSpend"))+'">'+fmtMoney(c.revenue)+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("cust.colLast"))+'">'+fmtDate(c.last)+'</td>'+
+        '<td data-l="'+escapeHtml(t("cust.colSeg"))+'">'+(custSegTags(c)||'<span style="color:var(--text-faint)">—</span>')+'</td>'+
       '</tr>';
     }).join("");
 
     var panel = document.getElementById("panel-customers");
     panel.innerHTML =
+      '<div class="top" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:4px">'+
+        '<div><h1 style="margin:0;font-size:22px">'+escapeHtml(t("cust.title",{n:all.length, pct:overallRepeatPct}))+'</h1>'+
+          '<p class="sub" style="margin:4px 0 0">'+escapeHtml(t("cust.subtitle"))+'</p></div>'+
+        '<button type="button" class="btn btn-ghost btn-sm" id="btnCopyCustList">'+escapeHtml(t("cust.copyList"))+'</button>'+
+      '</div>'+
       '<div class="stats">'+
-        '<div class="stat"><div class="label">Customers</div><div class="value num">'+all.length+'</div><div class="sub">grouped by phone, or name if no phone</div></div>'+
-        '<div class="stat"><div class="label">Repeat buyers</div><div class="value num">'+repeat.length+'</div><div class="sub">'+(totalRevenue?Math.round(repeatRevenue/totalRevenue*100):0)+'% of revenue</div></div>'+
-        '<div class="stat'+(blocked?" attn":"")+'"><div class="label">Blocked</div><div class="value num">'+blocked+'</div></div>'+
-        '<div class="stat'+(dormant?" attn":"")+'"><div class="label">Dormant &gt;60 days</div><div class="value num">'+dormant+'</div><div class="sub">repeat buyers gone quiet</div></div>'+
+        '<div class="stat"><div class="label">'+escapeHtml(t("cust.repeatCard"))+'</div><div class="value num">'+repeat.length+'</div><div class="sub">'+escapeHtml(t("cust.repeatSub",{pct:repeatPct}))+'</div></div>'+
+        '<div class="stat"><div class="label">'+escapeHtml(t("cust.newCard"))+'</div><div class="value num">'+newCount+'</div><div class="sub">'+escapeHtml(t("cust.newSub"))+'</div></div>'+
+        '<div class="stat'+(boom?" attn":"")+'"><div class="label">'+escapeHtml(t("cust.boomCard"))+'</div><div class="value num">'+boom+'</div><div class="sub">'+escapeHtml(t("cust.boomSub"))+'</div></div>'+
+        '<div class="stat'+(dormant?" attn":"")+'"><div class="label">'+escapeHtml(t("cust.dormantCard"))+'</div><div class="value num">'+dormant+'</div><div class="sub">'+escapeHtml(t("cust.dormantSub"))+'</div></div>'+
       '</div>'+
       '<div class="toolbar">'+
         '<div class="search">'+
           '<svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'+
-          '<input id="custSearchInput" type="text" placeholder="Search name or phone…" autocomplete="off" value="'+escapeHtml(custSearch)+'">'+
+          '<input id="custSearchInput" type="text" placeholder="'+escapeHtml(t("cust.searchPh"))+'" autocomplete="off" value="'+escapeHtml(custSearch)+'">'+
         '</div>'+
         '<select id="custSegSelect">'+segOpts+'</select>'+
       '</div>'+
-      '<div class="panel">'+
-        '<div class="panel-head"><h3>Customers</h3><span class="sub">'+rows.length+' match'+(rows.length===1?"":"es")+' · click a row for order history</span></div>'+
-        '<div class="table-scroll"><table><thead><tr><th>Customer</th><th>Mkt</th><th>Orders</th><th>Lost</th><th>Revenue</th><th>Last order</th><th>Segments</th></tr></thead>'+
+      '<div class="card scroll">'+
+        '<div class="table-scroll"><table class="stack"><thead><tr><th>'+escapeHtml(t("cust.colCust"))+'</th><th>'+escapeHtml(t("cust.colMarket"))+'</th><th>'+escapeHtml(t("cust.colOrders"))+'</th><th>'+escapeHtml(t("cust.colLost"))+'</th><th>'+escapeHtml(t("cust.colSpend"))+'</th><th>'+escapeHtml(t("cust.colLast"))+'</th><th>'+escapeHtml(t("cust.colSeg"))+'</th></tr></thead>'+
         '<tbody>'+(rowsHtml||'')+'</tbody></table></div>'+
-        (rows.length?'':'<div class="empty-state"><div>No customers match.</div></div>')+
-        (rows.length>150?'<p style="padding:10px 18px;font-size:12px;color:var(--text-faint)">Showing 150 of '+rows.length+' — use search to narrow.</p>':'')+
+        (rows.length?'':'<div class="empty-state"><div>'+escapeHtml(t("cust.empty"))+'</div></div>')+
+        (rows.length>150?'<p style="padding:10px 18px;font-size:12px;color:var(--text-faint)">'+escapeHtml(t("cust.showing",{shown:150, total:rows.length}))+'</p>':'')+
       '</div>';
 
     document.getElementById("custSearchInput").addEventListener("input", function(e){
@@ -3592,6 +4017,16 @@
     });
     panel.querySelectorAll("[data-open-cust]").forEach(function(tr){
       tr.addEventListener("click", function(){ openCustomerDetail(tr.getAttribute("data-open-cust")); });
+    });
+    document.getElementById("btnCopyCustList").addEventListener("click", function(){
+      var lines = rows.map(function(c){ return [c.name||"(no name)", c.phone||"", c.n, fmtMoney(c.revenue), c.seg.map(function(s){return t("seg."+s);}).join("/")].join("\t"); });
+      var header = [t("cust.colCust"), "Phone", t("cust.colOrders"), t("cust.colSpend"), t("cust.colSeg")].join("\t");
+      var text = [header].concat(lines).join("\n");
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){ toast(t("cust.copied")); }).catch(function(){ toast(t("cust.copied")); });
+      } else {
+        toast(t("cust.copied"));
+      }
     });
   }
 
@@ -3669,26 +4104,8 @@
     openDrawer(customerDrawer);
   }
 
-  function checkLiveCustomerWarning(){
-    var phoneEl = document.getElementById("le_phone");
-    var custEl = document.getElementById("le_customer");
-    var warnEl = document.getElementById("le_custWarning");
-    if(!warnEl || !phoneEl || !custEl) return;
-    var phone = phoneEl.value.trim(), name = custEl.value.trim();
-    if(!phone && !name){ warnEl.innerHTML=""; return; }
-    var key = phone ? ("phone:"+normalizePhoneDigits(phone)) : ("name:"+name.toLowerCase());
-    if(phone && !normalizePhoneDigits(phone)){ warnEl.innerHTML=""; return; }
-    var all = buildCustomerIndex();
-    var c = all.find(function(x){ return x.key===key; });
-    if(c && (c.seg.indexOf("Blocked")>=0 || c.seg.indexOf("Frequent canceller")>=0)){
-      warnEl.innerHTML = '<div class="banner critical" style="margin-top:0">'+
-        '<span class="btitle">'+(c.seg.indexOf("Blocked")>=0?"Blocked customer":"Frequent canceller")+'</span>'+
-        '<span class="bmsg">'+escapeHtml(c.name||c.phone)+' — '+c.nLost+' lost order(s) out of '+c.n+'. Confirm before taking this order.</span>'+
-      '</div>';
-    } else {
-      warnEl.innerHTML = "";
-    }
-  }
+  // (checkLiveCustomerWarning removed — replaced by renderLiveCustInfo(),
+  // which matches PNP's inline qeCust() hint line in the Live Entry form.)
 
 
   /* ============================================================
@@ -3760,41 +4177,59 @@
     });
     var receivedValue = receivedThisMonth.reduce(function(s,po){ return s + poReceivedValue(po); },0);
 
+    // PNP-style stack table: market-tag-equivalent (status tag inline with
+    // code), pill tags instead of bordered badges, responsive card-collapse
+    // on mobile via the shared table.stack CSS.
     var rowsHtml = filtered.map(function(po){
-      var meta = poStatusMeta(po.status);
       var qtyOrdered = po.items.reduce(function(s,it){ return s+it.qty_ordered; },0);
       var qtyReceived = po.items.reduce(function(s,it){ return s+(it.qty_received||0); },0);
+      var tagClass = po.status==="Received" ? "Received" : (po.status==="Cancelled" ? "Cancel" : (po.status==="Partially Received" ? "Shipping" : "New"));
       return '<tr class="clickable" data-open-po="'+po.id+'">'+
-        '<td class="cell-code">'+escapeHtml(po.po_code)+'</td>'+
-        '<td>'+escapeHtml(po.supplier)+'</td>'+
-        '<td class="num">'+po.items.length+'</td>'+
-        '<td class="num">'+qtyReceived+' / '+qtyOrdered+'</td>'+
-        '<td class="num">'+fmtMoney(po.total_cost!=null?po.total_cost:poItemTotal(po))+'</td>'+
-        '<td>'+(po.expected_date?fmtDate(po.expected_date):'—')+'</td>'+
-        '<td><span class="badge" style="background:var(--'+meta.group+'-bg);color:var(--'+meta.group+');border-color:var(--'+meta.group+'-border)">'+poStatusLabel(po.status)+'</span></td>'+
+        '<td class="cell-code" data-l="'+escapeHtml(t("po.colCode"))+'">'+escapeHtml(po.po_code)+'</td>'+
+        '<td data-l="'+escapeHtml(t("po.colSupplier"))+'">'+escapeHtml(po.supplier)+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("po.colItems"))+'">'+po.items.length+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("po.colReceived"))+'">'+qtyReceived+' / '+qtyOrdered+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("po.colTotal"))+'">'+fmtMoney(po.total_cost!=null?po.total_cost:poItemTotal(po))+'</td>'+
+        '<td data-l="'+escapeHtml(t("po.colExpected"))+'">'+(po.expected_date?fmtDate(po.expected_date):'—')+'</td>'+
+        '<td data-l="'+escapeHtml(t("po.colStatus"))+'"><span class="tag '+tagClass+'">'+escapeHtml(poStatusLabel(po.status))+'</span></td>'+
       '</tr>';
     }).join("");
 
+    var draftCount = list.filter(function(po){ return po.status==="Draft"; }).length;
+    var sentCount = list.filter(function(po){ return po.status==="Sent"; }).length;
+    var partialCount = list.filter(function(po){ return po.status==="Partially Received"; }).length;
+    var receivedCount = list.filter(function(po){ return po.status==="Received"; }).length;
+
     var panel = document.getElementById("panel-purchase-orders");
     panel.innerHTML =
+      '<div class="top" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:4px">'+
+        '<div><h1 style="margin:0;font-size:22px">'+escapeHtml(t("po.title"))+'</h1>'+
+          '<p class="sub" style="margin:4px 0 0">'+escapeHtml(t("po.subtitle",{n:open.length, m:overdue.length}))+'</p></div>'+
+        (canManagePO()?'<button class="btn btn-primary" id="btnNewPO">'+escapeHtml(t("po.newBtn"))+'</button>':'')+
+      '</div>'+
+      '<ol class="flow">'+
+        '<li class="'+(draftCount?"on":"")+'">'+escapeHtml(t("po.flowDraft"))+' <b>'+draftCount+'</b></li>'+
+        '<li class="'+(sentCount?"on":"")+'">'+escapeHtml(t("po.flowSent"))+' <b>'+sentCount+'</b></li>'+
+        '<li class="'+(partialCount?"bad":"")+'">'+escapeHtml(t("po.flowPartial"))+' <b>'+partialCount+'</b></li>'+
+        '<li>'+escapeHtml(t("po.flowReceived"))+' <b>'+receivedCount+'</b></li>'+
+      '</ol>'+
       '<div class="stats">'+
-        '<div class="stat"><div class="label">Open purchase orders</div><div class="value num">'+open.length+'</div></div>'+
-        '<div class="stat'+(overdue.length?" attn":"")+'"><div class="label">Overdue</div><div class="value num">'+overdue.length+'</div><div class="sub">past expected arrival</div></div>'+
-        '<div class="stat"><div class="label">Committed value</div><div class="value num">'+fmtMoney(openValue)+'</div><div class="sub">open POs, cost price</div></div>'+
-        '<div class="stat"><div class="label">Received this month</div><div class="value num">'+fmtMoney(receivedValue)+'</div><div class="sub">'+receivedThisMonth.length+' PO(s)</div></div>'+
+        '<div class="stat"><div class="label">'+escapeHtml(t("po.openCount"))+'</div><div class="value num">'+open.length+'</div></div>'+
+        '<div class="stat'+(overdue.length?" attn":"")+'"><div class="label">'+escapeHtml(t("po.overdue"))+'</div><div class="value num">'+overdue.length+'</div><div class="sub">'+escapeHtml(t("po.overdueSub"))+'</div></div>'+
+        '<div class="stat"><div class="label">'+escapeHtml(t("po.committedValue"))+'</div><div class="value num">'+fmtMoney(openValue)+'</div><div class="sub">'+escapeHtml(t("po.committedSub"))+'</div></div>'+
+        '<div class="stat"><div class="label">'+escapeHtml(t("po.receivedMonth"))+'</div><div class="value num">'+fmtMoney(receivedValue)+'</div><div class="sub">'+receivedThisMonth.length+' PO(s)</div></div>'+
       '</div>'+
       '<div class="toolbar">'+
         '<div class="search">'+
           '<svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'+
-          '<input id="poSearchInput" type="text" placeholder="Search PO code or supplier…" autocomplete="off" value="'+escapeHtml(poSearch)+'">'+
+          '<input id="poSearchInput" type="text" placeholder="'+escapeHtml(t("po.searchPh"))+'" autocomplete="off" value="'+escapeHtml(poSearch)+'">'+
         '</div>'+
-        (canManagePO()?'<button class="btn btn-primary" id="btnNewPO"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> New purchase order</button>':'')+
       '</div>'+
       '<div class="panel">'+
-        '<div class="panel-head"><h3>Purchase orders</h3><span class="sub">'+filtered.length+' match'+(filtered.length===1?"":"es")+' · click a row for details</span></div>'+
-        '<div class="table-scroll"><table><thead><tr><th>PO code</th><th>Supplier</th><th>Items</th><th>Received / ordered</th><th>Total cost</th><th>Expected</th><th>Status</th></tr></thead>'+
+        '<div class="panel-head"><h3>'+escapeHtml(t("po.listTitle"))+'</h3><span class="sub">'+escapeHtml(t("po.matches",{n:filtered.length}))+'</span></div>'+
+        '<div class="table-scroll"><table class="stack"><thead><tr><th>'+escapeHtml(t("po.colCode"))+'</th><th>'+escapeHtml(t("po.colSupplier"))+'</th><th>'+escapeHtml(t("po.colItems"))+'</th><th>'+escapeHtml(t("po.colReceived"))+'</th><th>'+escapeHtml(t("po.colTotal"))+'</th><th>'+escapeHtml(t("po.colExpected"))+'</th><th>'+escapeHtml(t("po.colStatus"))+'</th></tr></thead>'+
         '<tbody>'+(rowsHtml||'')+'</tbody></table></div>'+
-        (filtered.length?'':'<div class="empty-state"><div>No purchase orders match.</div></div>')+
+        (filtered.length?'':'<div class="empty-state"><div>'+escapeHtml(t("po.empty"))+'</div></div>')+
       '</div>';
 
     var newBtn = document.getElementById("btnNewPO");
@@ -4216,8 +4651,8 @@
 
     var agg = cashMonthAgg(m);
     var balance = cashBalanceUpTo(null);
-    var invVal = inventoryValue();
-    var invCount = state.inventory.filter(function(r){ return (r.cost_price||0)>0; }).length;
+    var dashAgg = dashMonthAgg(m, myMarkets());
+    var adsSpend = cashMonthRows(m).filter(function(c){ return c.type==="out" && c.category==="Advertising"; }).reduce(function(s,c){ return s+(c.amount||0); },0);
 
     var chartMonths = months.slice();
     if(chartMonths.indexOf(m)<0) chartMonths.push(m);
@@ -4230,7 +4665,7 @@
       .sort(function(a,b){ return a[1]-b[1]; });
     var maxExpense = Math.max(1, expenseCats.reduce(function(mx,e){ return Math.max(mx,-e[1]); }, 0));
     var expenseBars = expenseCats.map(function(e){
-      return '<div class="bar-row"><div class="bl">'+escapeHtml(e[0])+'</div><div class="bar-track"><div class="bar-fill" style="width:'+(-e[1]/maxExpense*100)+'%;background:var(--critical)"></div></div><div class="bv num">'+fmtMoney(-e[1])+'</div></div>';
+      return '<div class="bar-row"><div class="bl">'+escapeHtml(e[0])+'</div><div class="bars-cell" style="flex:1"><div class="t"><i style="width:'+(-e[1]/maxExpense*100)+'%;background:var(--critical)"></i></div></div><div class="bv num">'+fmtMoney(-e[1])+'</div></div>';
     }).join("");
 
     var rowsHtml = agg.rows.slice().sort(function(a,b){
@@ -4238,36 +4673,38 @@
     }).map(function(c){
       var signed = cashSignedAmount(c);
       return '<tr>'+
-        '<td class="num">'+fmtDate(c.date)+'</td>'+
-        '<td>'+escapeHtml(c.person||"—")+'</td>'+
-        '<td>'+escapeHtml(c.category)+'</td>'+
-        '<td class="sub">'+escapeHtml(c.note||"")+'</td>'+
-        '<td class="num" style="color:var(--'+(signed<0?'critical':'good')+')">'+(signed<0?'−':'+')+fmtMoney(Math.abs(signed))+'</td>'+
-        (canManageFinance() ? '<td><button type="button" class="btn btn-sm btn-outline-critical" data-remove-cash="'+c.id+'">Delete</button></td>' : '<td></td>')+
+        '<td class="num" data-l="'+escapeHtml(t("fin.colDate"))+'">'+fmtDate(c.date)+'</td>'+
+        '<td data-l="'+escapeHtml(t("fin.colPerson"))+'">'+escapeHtml(c.person||"—")+'</td>'+
+        '<td data-l="'+escapeHtml(t("fin.colCategory"))+'">'+escapeHtml(c.category)+'</td>'+
+        '<td class="sub" data-l="'+escapeHtml(t("fin.colNote"))+'">'+escapeHtml(c.note||"")+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("fin.colAmount"))+'" style="color:var(--'+(signed<0?'critical':'good')+')">'+(signed<0?'−':'+')+fmtMoney(Math.abs(signed))+'</td>'+
+        (canManageFinance() ? '<td><button type="button" class="btn btn-sm btn-outline-critical" data-remove-cash="'+c.id+'">'+escapeHtml(t("fin.delete"))+'</button></td>' : '<td></td>')+
       '</tr>';
     }).join("");
 
     panel.innerHTML =
-      '<div class="stats">'+
-        '<div class="stat"><div class="label">Cash balance</div><div class="value num">'+fmtMoney(balance)+'</div><div class="sub">all entries, all time</div></div>'+
-        '<div class="stat"><div class="label">Income — '+financeMonthLabel(m)+'</div><div class="value num">'+fmtMoney(agg.income)+'</div></div>'+
-        '<div class="stat"><div class="label">Expense — '+financeMonthLabel(m)+'</div><div class="value num">'+fmtMoney(agg.expense)+'</div></div>'+
-        '<div class="stat'+(agg.net<0?' attn':'')+'"><div class="label">Net profit — '+financeMonthLabel(m)+'</div><div class="value num">'+(agg.net<0?'−':'')+fmtMoney(Math.abs(agg.net))+'</div><div class="sub">income − expense</div></div>'+
+      '<div class="top" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:4px">'+
+        '<div><h1 style="margin:0;font-size:22px">'+escapeHtml(t("fin.title",{balance:fmtMoney(balance)}))+'</h1>'+
+          '<p class="sub" style="margin:4px 0 0">'+escapeHtml(t("fin.subtitle"))+'</p></div>'+
+        '<div style="display:flex;gap:8px">'+
+          '<select id="financeMonthSelect" style="width:auto">'+selectableMonths.map(function(mm){ return '<option value="'+mm+'"'+(mm===m?' selected':'')+'>'+financeMonthLabel(mm)+'</option>'; }).join("")+'</select>'+
+          (canManageFinance() ? '<button type="button" class="btn btn-primary btn-sm" id="btnNewCashEntry">'+escapeHtml(t("fin.addEntry"))+'</button>' : '')+
+        '</div>'+
       '</div>'+
-      '<div class="stats" style="margin-top:10px">'+
-        '<div class="stat"><div class="label">Inventory value at cost</div><div class="value num">'+fmtMoney(invVal)+'</div><div class="sub">'+invCount+' SKU(s) with a cost price on file</div></div>'+
+      '<div class="grid-4" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px">'+
+        '<div class="stat"><div class="label">'+escapeHtml(t("fin.kpiRevenue"))+'</div><div class="value num">'+fmtMoney(dashAgg.rev)+'</div><div class="sub">'+escapeHtml(t("fin.kpiRevenueSub",{nv:dashAgg.nv, n:dashAgg.n}))+'</div></div>'+
+        '<div class="stat'+(dashAgg.cov<0.8?' attn':'')+'"><div class="label">'+escapeHtml(t("fin.kpiGrossProfit"))+'</div><div class="value num">'+(dashAgg.cov>=0.5?fmtMoney(dashAgg.gp):escapeHtml(t("fin.missingCost")))+'</div><div class="sub">'+escapeHtml(t("fin.kpiGrossProfitSub",{pct:Math.round(dashAgg.cov*100)}))+'</div></div>'+
+        '<div class="stat"><div class="label">'+escapeHtml(t("fin.kpiCashFlow"))+'</div><div class="value num">'+fmtMoney(agg.net)+'</div><div class="sub">'+escapeHtml(t("fin.kpiCashFlowSub",{"in":fmtMoney(agg.income), out:fmtMoney(agg.expense)}))+'</div></div>'+
+        '<div class="stat"><div class="label">'+escapeHtml(t("fin.kpiAds"))+'</div><div class="value num">'+(dashAgg.nv?fmtMoney(adsSpend/dashAgg.nv):'—')+'</div><div class="sub">'+escapeHtml(t("fin.kpiAdsSub",{amount:fmtMoney(adsSpend)}))+'</div></div>'+
       '</div>'+
-      '<div class="toolbar">'+
-        '<div class="field" style="flex:0 1 220px;margin:0"><select id="financeMonthSelect">'+selectableMonths.map(function(mm){ return '<option value="'+mm+'"'+(mm===m?' selected':'')+'>'+financeMonthLabel(mm)+'</option>'; }).join("")+'</select></div>'+
-        '<div style="flex:1 1 auto"></div>'+
-        (canManageFinance() ? '<button type="button" class="btn btn-primary btn-sm" id="btnNewCashEntry"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Add entry</button>' : '')+
+      '<div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px">'+
+        '<div class="panel"><div class="panel-head"><h3>'+escapeHtml(t("fin.cashFlowTitle"))+'</h3><span class="sub">'+escapeHtml(t("fin.cashFlowSub"))+'</span></div><div style="padding:16px 18px">'+renderCashFlowSvg(chartMonths, chartAgg)+'</div></div>'+
+        '<div class="panel"><div class="panel-head"><h3>'+escapeHtml(t("fin.byCatTitle",{month:financeMonthLabel(m)}))+'</h3></div><div style="padding:16px 18px"><div class="barchart">'+(expenseBars||'<div class="empty-state"><div>'+escapeHtml(t("fin.byCatEmpty"))+'</div></div>')+'</div></div></div>'+
       '</div>'+
-      '<div class="panel"><div class="panel-head"><h3>Cash flow by month</h3><span class="sub">income vs. expense, last 6 months</span></div><div style="padding:16px 18px">'+renderCashFlowSvg(chartMonths, chartAgg)+'</div></div>'+
-      '<div class="panel"><div class="panel-head"><h3>Expenses by category</h3><span class="sub">'+financeMonthLabel(m)+'</span></div><div style="padding:16px 18px"><div class="barchart">'+(expenseBars||'<div class="empty-state"><div>No expenses recorded this month.</div></div>')+'</div></div></div>'+
-      '<div class="panel"><div class="panel-head"><h3>Ledger — '+financeMonthLabel(m)+'</h3><span class="sub">'+agg.rows.length+' entr'+(agg.rows.length===1?'y':'ies')+'</span></div>'+
-        '<div class="table-scroll"><table><thead><tr><th>Date</th><th>Person</th><th>Category</th><th>Note</th><th class="num">Amount</th><th></th></tr></thead>'+
+      '<div class="panel" style="margin-top:14px"><div class="panel-head"><h3>'+escapeHtml(t("fin.ledgerTitle",{month:financeMonthLabel(m)}))+'</h3><span class="sub">'+escapeHtml(t("fin.ledgerCount",{n:agg.rows.length}))+'</span></div>'+
+        '<div class="table-scroll"><table class="stack"><thead><tr><th>'+escapeHtml(t("fin.colDate"))+'</th><th>'+escapeHtml(t("fin.colPerson"))+'</th><th>'+escapeHtml(t("fin.colCategory"))+'</th><th>'+escapeHtml(t("fin.colNote"))+'</th><th class="num">'+escapeHtml(t("fin.colAmount"))+'</th><th></th></tr></thead>'+
         '<tbody>'+(rowsHtml||'')+'</tbody></table></div>'+
-        (agg.rows.length?'':'<div class="empty-state"><div>No entries this month'+(canManageFinance()?' — click "Add entry" to record income or expense.':'.')+'</div></div>')+
+        (agg.rows.length?'':'<div class="empty-state"><div>'+escapeHtml(t("fin.ledgerEmpty"))+'</div></div>')+
       '</div>';
 
     var monthSel = document.getElementById("financeMonthSelect");
@@ -4282,10 +4719,108 @@
           deleteCashEntry(btn.getAttribute("data-remove-cash"));
         } else {
           btn.dataset.armed = "1";
-          btn.textContent = "Confirm delete?";
-          btn._armTimer = setTimeout(function(){ btn.dataset.armed=""; btn.textContent="Delete"; }, 3000);
+          btn.textContent = t("fin.confirmDelete");
+          btn._armTimer = setTimeout(function(){ btn.dataset.armed=""; btn.textContent=t("fin.delete"); }, 3000);
         }
       });
+    });
+  }
+
+  // PNP's vProfit(): net profit & cash-on-hand, grouped by the ledger's own
+  // income/expense categories (QT's CASH_CATEGORIES already match PNP's
+  // category groups one-for-one, so no re-grouping is needed here). Opening
+  // balance entries are excluded from "sales income", the same way PNP
+  // excludes internal transfers from its profit figure.
+  function pnlAgg(m){
+    var agg = cashMonthAgg(m);
+    var openingAmt = agg.rows.filter(function(c){ return c.type==="in" && c.category==="Opening balance"; }).reduce(function(s,c){ return s+(c.amount||0); },0);
+    var income = agg.income - openingAmt;
+    var incomeCats = CASH_CATEGORIES["in"].filter(function(c){ return c!=="Opening balance"; }).map(function(c){ return [c, agg.byCat[c]||0]; }).filter(function(e){ return e[1]>0; });
+    var expenseCats = CASH_CATEGORIES.out.map(function(c){ return [c, -(agg.byCat[c]||0)]; }).filter(function(e){ return e[1]>0; });
+    return { m:m, income:income, expense:agg.expense, net:income-agg.expense, incomeCats:incomeCats, expenseCats:expenseCats, openingAmt:openingAmt };
+  }
+
+  function renderProfitTab(){
+    var panel = document.getElementById("panel-profit");
+    if(!panel) return;
+
+    var months = financeMonths();
+    var nowMonth = new Date().toISOString().slice(0,7);
+    if(!state.profitMonth || (months.length && months.indexOf(state.profitMonth)<0 && state.profitMonth!==nowMonth)){
+      state.profitMonth = months.length ? months[months.length-1] : nowMonth;
+    }
+    if(!state.profitMonth) state.profitMonth = nowMonth;
+    var m = state.profitMonth;
+    var selectableMonths = months.indexOf(m)<0 ? months.concat([m]).sort() : months;
+
+    var cashNow = cashBalanceUpTo(null);
+    var carrierRows = CARRIERS.map(function(c){ return [c, Math.max(0, reconCalcForCarrier(c).balance)]; });
+    var carrierTotal = carrierRows.reduce(function(s,r){ return s+r[1]; },0);
+    var invVal = inventoryValue();
+
+    var p = pnlAgg(m);
+    var allRows = selectableMonths.map(pnlAgg).filter(function(x){ return x.income || x.expense; });
+    var maxFlow = Math.max(1, allRows.reduce(function(mx,x){ return Math.max(mx, x.income, x.expense); }, 0));
+    var year = new Date().toISOString().slice(0,4);
+    var ytdRows = allRows.filter(function(x){ return x.m.slice(0,4)===year; });
+    var ytdNet = ytdRows.reduce(function(s,x){ return s+x.net; }, 0);
+
+    var incomeRowsHtml = p.incomeCats.map(function(e){
+      return '<tr><td class="sub" style="padding-left:18px">'+escapeHtml(e[0])+'</td><td class="num sub">'+fmtMoney(e[1])+'</td></tr>';
+    }).join("");
+    var expenseRowsHtml = p.expenseCats.map(function(e){
+      return '<tr><td class="sub" style="padding-left:18px">'+escapeHtml(e[0])+'</td><td class="num sub">−'+fmtMoney(e[1])+'</td></tr>';
+    }).join("");
+
+    var ytdTableRows = allRows.slice().reverse().map(function(x){
+      return '<tr class="clickable" data-select-profit-month="'+x.m+'"'+(x.m===m?' style="background:var(--surface-2)"':'')+'>'+
+        '<td class="num">'+financeMonthLabel(x.m)+'</td>'+
+        '<td><div class="bars-cell"><div class="t"><i style="width:'+(x.income/maxFlow*100)+'%;background:var(--good)"></i></div></div><div class="bars-cell" style="margin-top:3px"><div class="t"><i style="width:'+(x.expense/maxFlow*100)+'%;background:var(--critical)"></i></div></div></td>'+
+        '<td class="num'+(x.net<0?' down':'')+'"><b>'+fmtMoney(x.net)+'</b></td>'+
+      '</tr>';
+    }).join("");
+
+    panel.innerHTML =
+      '<div class="top" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:4px">'+
+        '<div><h1 style="margin:0;font-size:22px">'+escapeHtml(t("profit.title"))+'</h1>'+
+          '<p class="sub" style="margin:4px 0 0">'+escapeHtml(t("profit.subtitle"))+'</p></div>'+
+        '<div style="display:flex;gap:8px">'+
+          '<select id="profitMonthSelect" style="width:auto">'+selectableMonths.map(function(mm){ return '<option value="'+mm+'"'+(mm===m?' selected':'')+'>'+financeMonthLabel(mm)+'</option>'; }).join("")+'</select>'+
+          (canManageFinance() ? '<button type="button" class="btn btn-primary btn-sm" id="btnNewCashEntryProfit">'+escapeHtml(t("fin.addEntry"))+'</button>' : '')+
+        '</div>'+
+      '</div>'+
+      '<h3 style="margin:16px 0 10px">'+escapeHtml(t("profit.cashHeading"))+'</h3>'+
+      '<div class="grid-4" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">'+
+        '<div class="stat"><div class="label">'+escapeHtml(t("profit.kpiCashNow"))+'</div><div class="value num">'+fmtMoney(cashNow)+'</div><div class="sub">'+escapeHtml(t("profit.kpiCashNowSub"))+'</div></div>'+
+        '<div class="stat"><div class="label">'+escapeHtml(t("profit.kpiIncoming"))+'</div><div class="value num">'+fmtMoney(carrierTotal)+'</div><div class="sub">'+carrierRows.map(function(r){ return r[0]+" "+fmtMoney(r[1]); }).join(" · ")+'</div></div>'+
+        '<div class="stat"><div class="label">'+escapeHtml(t("profit.kpiTotal"))+'</div><div class="value num" style="color:var(--good)">'+fmtMoney(cashNow+carrierTotal)+'</div><div class="sub">'+escapeHtml(t("profit.kpiTotalSub"))+'</div></div>'+
+        '<div class="stat"><div class="label">'+escapeHtml(t("profit.kpiInventory"))+'</div><div class="value num">'+fmtMoney(invVal)+'</div><div class="sub">'+escapeHtml(t("profit.kpiInventorySub"))+'</div></div>'+
+      '</div>'+
+      '<h3 style="margin:22px 0 10px">'+escapeHtml(t("profit.netHeading",{month:financeMonthLabel(m)}))+'</h3>'+
+      '<div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">'+
+        '<div class="panel"><div style="padding:16px 18px"><table style="width:100%;min-width:0"><tbody>'+
+          '<tr><td><b>'+escapeHtml(t("profit.rowRevenue"))+'</b></td><td class="num" style="color:var(--good)"><b>'+fmtMoney(p.income)+'</b></td></tr>'+
+          incomeRowsHtml+
+          '<tr><td><b>'+escapeHtml(t("profit.rowExpense"))+'</b></td><td class="num" style="color:var(--critical)"><b>−'+fmtMoney(p.expense)+'</b></td></tr>'+
+          expenseRowsHtml+
+          '<tr style="border-top:2px solid var(--border)"><td><b>'+escapeHtml(t("profit.rowNet"))+'</b></td><td class="num'+(p.net<0?' down':'')+'" style="font-size:18px"><b>'+fmtMoney(p.net)+'</b></td></tr>'+
+          '<tr><td class="sub">'+escapeHtml(t("profit.rowMargin"))+'</td><td class="num sub">'+(p.income?Math.round(p.net/p.income*100)+'%':'—')+'</td></tr>'+
+        '</tbody></table>'+
+        (p.openingAmt ? '<p class="sub" style="padding:0 18px 14px">'+escapeHtml(t("profit.excludedNote",{amount:fmtMoney(p.openingAmt)}))+'</p>' : '')+
+        '</div>'+
+        '<div class="panel"><div class="panel-head"><h3>'+escapeHtml(t("profit.ytdHeading",{year:year}))+' <span class="'+(ytdNet<0?'down':'up')+'">'+fmtMoney(ytdNet)+'</span></h3></div>'+
+        '<div class="table-scroll"><table class="stack"><thead><tr><th>'+escapeHtml(t("profit.colMonth"))+'</th><th>'+escapeHtml(t("profit.colFlow"))+'</th><th class="num">'+escapeHtml(t("profit.colNet"))+'</th></tr></thead>'+
+        '<tbody>'+(ytdTableRows||'')+'</tbody></table></div>'+
+        (allRows.length?'<p class="sub" style="padding:10px 18px">'+escapeHtml(t("profit.clickMonth"))+'</p>':'<div class="empty-state"><div>'+escapeHtml(t("profit.empty"))+'</div></div>')+
+        '</div>'+
+      '</div>';
+
+    var monthSel = document.getElementById("profitMonthSelect");
+    if(monthSel) monthSel.addEventListener("change", function(){ state.profitMonth = monthSel.value; renderProfitTab(); });
+    var newBtn = document.getElementById("btnNewCashEntryProfit");
+    if(newBtn) newBtn.addEventListener("click", openNewCashEntryForm);
+    panel.querySelectorAll("[data-select-profit-month]").forEach(function(tr){
+      tr.addEventListener("click", function(){ state.profitMonth = tr.getAttribute("data-select-profit-month"); renderProfitTab(); });
     });
   }
 
@@ -4486,18 +5021,25 @@
       var selected = r.carrier===state.reconCarrier;
       var warn = r.balance < -50;
       var statusLine = warn
-        ? "Payouts exceed receipts by "+fmtMoney(-r.balance)
-        : (r.pending.length ? r.pending.length+" order(s) awaiting payout \u00b7 oldest "+r.oldestDays+" day(s)" : "Fully paid out");
+        ? t("recon.excess",{amount:fmtMoney(-r.balance)})
+        : (r.pending.length ? t("recon.awaiting",{n:r.pending.length, days:r.oldestDays}) : t("recon.fullyPaid"));
       return '<button type="button" class="stat'+(warn?' attn':'')+'" data-recon-select="'+escapeHtml(r.carrier)+'" style="text-align:left;cursor:pointer;font:inherit;'+(selected?'border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;':'')+'">'+
-        '<div class="label">'+escapeHtml(r.carrier)+' holds</div>'+
+        '<div class="label">'+escapeHtml(t("recon.holds",{carrier:r.carrier}))+'</div>'+
         '<div class="value num">'+fmtMoney(Math.max(0,r.balance))+'</div>'+
         '<div class="sub">'+escapeHtml(statusLine)+'</div>'+
-        (r.lastDeposit ? '<div class="sub">Last payout '+fmtDate(r.lastDeposit.date)+': '+fmtMoney(r.lastDeposit.amount)+'</div>' : '<div class="sub">No payouts recorded yet</div>')+
+        (r.lastDeposit ? '<div class="sub">'+escapeHtml(t("recon.lastPayout",{date:fmtDate(r.lastDeposit.date), amount:fmtMoney(r.lastDeposit.amount)}))+'</div>' : '<div class="sub">'+escapeHtml(t("recon.noPayout"))+'</div>')+
         '</button>';
     }).join("");
 
-    var monthRowsHtml = R.monthRows.map(function(x){
-      return '<tr><td>'+financeMonthLabel(x.m)+'</td><td class="num">'+x.n+'</td><td class="num">'+fmtMoney(x.owed)+'</td><td class="num">'+fmtMoney(x.paid)+'</td><td class="num'+(x.running<-50?'':'')+'" style="'+(x.running<-50?'color:var(--critical)':'')+'"><b>'+fmtMoney(x.running)+'</b></td></tr>';
+    var monthRowsHtml = (R.open ? '<tr><td class="sub" data-l="'+escapeHtml(t("recon.colMonth"))+'">'+escapeHtml(t("recon.openingRow",{start:fmtDate(st.start)}))+'</td><td></td><td></td><td></td><td class="num" data-l="'+escapeHtml(t("recon.colRunning"))+'">'+fmtMoney(R.open)+'</td></tr>' : '')
+      + R.monthRows.map(function(x){
+      return '<tr>'+
+        '<td data-l="'+escapeHtml(t("recon.colMonth"))+'">'+financeMonthLabel(x.m)+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("recon.colReceived"))+'">'+x.n+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("recon.colOwed"))+'">'+fmtMoney(x.owed)+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("recon.colPaid"))+'">'+fmtMoney(x.paid)+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("recon.colRunning"))+'" style="'+(x.running<-50?'color:var(--critical)':'')+'"><b>'+fmtMoney(x.running)+'</b></td>'+
+      '</tr>';
     }).join("");
 
     var depositsHtml = R.deposits.slice().reverse().map(function(x){
@@ -4508,10 +5050,10 @@
       var d = daysBetweenDates(x.date, new Date().toISOString().slice(0,10));
       var overdue = d > st.days;
       return '<tr>'+
-        '<td><b>'+escapeHtml(x.order.order_code)+'</b> <span class="sub">'+(MARKET_BY_KEY[x.order.market]?marketLabel(x.order.market):x.order.market)+'</span></td>'+
-        '<td class="num">'+fmtDate(x.date)+'</td>'+
-        '<td class="num">'+fmtMoney(x.amount)+(x.partial?' <span class="sub">(part '+fmtMoney(x.partial)+')</span>':'')+'</td>'+
-        '<td class="num" style="'+(overdue?'color:var(--critical)':'')+'">'+d+'</td>'+
+        '<td data-l="'+escapeHtml(t("recon.colOrder"))+'"><b>'+escapeHtml(x.order.order_code)+'</b> <span class="sub">'+(MARKET_BY_KEY[x.order.market]?marketLabel(x.order.market):x.order.market)+'</span></td>'+
+        '<td class="num" data-l="'+escapeHtml(t("recon.colReceivedDate"))+'">'+fmtDate(x.date)+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("recon.colOwedAmt"))+'">'+fmtMoney(x.amount)+(x.partial?' <span class="sub">'+escapeHtml(t("recon.partial",{amount:fmtMoney(x.partial)}))+'</span>':'')+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("recon.colDays"))+'" style="'+(overdue?'color:var(--critical)':'')+'">'+d+'</td>'+
       '</tr>';
     }).join("");
 
@@ -4521,40 +5063,41 @@
         '<td><input type="number" step="any" id="rc_open_'+i+'" value="'+(st.opening[c]||0)+'" style="width:110px"></td>'+
         '<td><input type="number" step="any" id="rc_per_'+i+'" value="'+(f.per||0)+'" style="width:90px"></td>'+
         '<td><input type="number" step="any" id="rc_pct_'+i+'" value="'+(f.pct||0)+'" style="width:80px"></td>'+
-        '<td><select id="rc_base_'+i+'"><option value="total"'+(f.base!=="subtotal"?" selected":"")+'>Goods + shipping</option><option value="subtotal"'+(f.base==="subtotal"?" selected":"")+'>Goods only</option></select></td>'+
+        '<td><select id="rc_base_'+i+'"><option value="total"'+(f.base!=="subtotal"?" selected":"")+'>'+escapeHtml(t("recon.baseTotal"))+'</option><option value="subtotal"'+(f.base==="subtotal"?" selected":"")+'>'+escapeHtml(t("recon.baseProd"))+'</option></select></td>'+
       '</tr>';
     }).join("");
 
     panel.innerHTML =
-      '<div class="toolbar">'+
-        '<div><h3 style="margin:0">Reconciliation \u2014 carriers hold '+fmtMoney(Math.max(0,totalHeld))+'</h3><span class="sub">Held = received orders (after fees) minus payouts recorded, from '+fmtDate(st.start)+'.</span></div>'+
-        '<div style="flex:1 1 auto"></div>'+
-        (canManageRecon() ? '<button type="button" class="btn btn-primary btn-sm" id="btnReconDeposit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg> Record money in</button>' : '')+
+      '<div class="top" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:4px">'+
+        '<div><h1 style="margin:0;font-size:22px">'+escapeHtml(t("recon.title",{total:fmtMoney(Math.max(0,totalHeld))}))+'</h1>'+
+          '<p class="sub" style="margin:4px 0 0">'+escapeHtml(t("recon.subtitle",{start:fmtDate(st.start)}))+'</p></div>'+
+        (canManageRecon() ? '<button type="button" class="btn btn-primary btn-sm" id="btnReconDeposit">'+escapeHtml(t("recon.recordPayout"))+'</button>' : '')+
       '</div>'+
-      '<div class="stats stats-3">'+cardsHtml+'</div>'+
-      '<div class="panel" style="margin-top:14px"><div class="panel-head"><h3>'+escapeHtml(R.carrier)+' by month</h3></div>'+
-        '<div class="table-scroll"><table><thead><tr><th>Month</th><th class="num">Orders received</th><th class="num">Owed (after fees)</th><th class="num">Paid out</th><th class="num">Running balance</th></tr></thead>'+
-        '<tbody>'+(monthRowsHtml||'<tr><td colspan="5" class="sub">No data from the reconciliation start date yet.</td></tr>')+'</tbody></table></div>'+
-        '<h4 style="margin:16px 0 8px">Payouts recorded</h4>'+
-        '<div class="table-scroll"><table><thead><tr><th>Date</th><th>Note</th><th class="num">Amount</th></tr></thead>'+
-        '<tbody>'+(depositsHtml||'<tr><td colspan="3" class="sub">No payouts recorded yet \u2014 click "Record money in" whenever the account receives a transfer.</td></tr>')+'</tbody></table></div>'+
-      '</div>'+
-      '<div class="panel" style="margin-top:14px"><div class="panel-head"><h3>'+escapeHtml(R.carrier)+': orders awaiting payout ('+R.pending.length+')</h3><span class="sub">Estimate: payouts are matched to the oldest received orders first. Over '+st.days+' day(s) here is a sign the payout is late or short.</span></div>'+
-        '<div class="table-scroll"><table><thead><tr><th>Order</th><th class="num">Received</th><th class="num">Owed</th><th class="num">Days</th></tr></thead>'+
-        '<tbody>'+(pendingHtml||'<tr><td colspan="4" class="sub">No orders currently awaiting payout.</td></tr>')+'</tbody></table></div>'+
-        (R.balance<-50 ? '<p class="sub" style="color:var(--critical);margin-top:10px">Payouts recorded are higher than the total of received orders \u2014 double check that every delivered order is marked Received, that the fee settings below are correct, and that the opening balance is right.</p>' : '')+
+      '<div class="stats stats-3" style="margin-top:14px">'+cardsHtml+'</div>'+
+      '<div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px">'+
+        '<div class="panel"><div class="panel-head"><h3>'+escapeHtml(t("recon.byMonth",{carrier:R.carrier}))+'</h3></div><div style="padding:16px 18px">'+
+          '<div class="table-scroll"><table><thead><tr><th>'+escapeHtml(t("recon.colMonth"))+'</th><th class="num">'+escapeHtml(t("recon.colReceived"))+'</th><th class="num">'+escapeHtml(t("recon.colOwed"))+'</th><th class="num">'+escapeHtml(t("recon.colPaid"))+'</th><th class="num">'+escapeHtml(t("recon.colRunning"))+'</th></tr></thead>'+
+          '<tbody>'+(monthRowsHtml||'<tr><td colspan="5" class="sub">'+escapeHtml(t("recon.noMonthData"))+'</td></tr>')+'</tbody></table></div>'+
+          '<h4 style="margin:16px 0 8px">'+escapeHtml(t("recon.payoutsHistory"))+'</h4>'+
+          '<div class="table-scroll" style="max-height:240px;overflow:auto"><table><tbody>'+(depositsHtml||'<tr><td class="sub">'+escapeHtml(t("recon.noPayoutsYet"))+'</td></tr>')+'</tbody></table></div>'+
+        '</div></div>'+
+        '<div class="panel"><div class="panel-head"><h3>'+escapeHtml(t("recon.pendingTitle",{carrier:R.carrier, n:R.pending.length}))+'</h3><span class="sub">'+escapeHtml(t("recon.pendingSub",{days:st.days}))+'</span></div><div style="padding:16px 18px">'+
+          '<div class="table-scroll" style="max-height:420px;overflow:auto"><table class="stack"><thead><tr><th>'+escapeHtml(t("recon.colOrder"))+'</th><th>'+escapeHtml(t("recon.colReceivedDate"))+'</th><th class="num">'+escapeHtml(t("recon.colOwedAmt"))+'</th><th class="num">'+escapeHtml(t("recon.colDays"))+'</th></tr></thead>'+
+          '<tbody>'+(pendingHtml||'<tr><td colspan="4" class="sub">'+escapeHtml(t("recon.noPending"))+'</td></tr>')+'</tbody></table></div>'+
+          (R.balance<-50 ? '<p class="sub" style="color:var(--critical);margin-top:10px">'+escapeHtml(t("recon.excessWarn",{amount:fmtMoney(-R.balance)}))+'</p>' : '')+
+        '</div></div>'+
       '</div>'+
       (canManageRecon() ?
-        '<details class="panel" style="margin-top:14px"><summary style="cursor:pointer;padding:14px 18px;font-weight:700">Reconciliation settings \u2014 start date, opening balance, fees per carrier</summary>'+
+        '<details class="panel" style="margin-top:14px"><summary style="cursor:pointer;padding:14px 18px;font-weight:700">'+escapeHtml(t("recon.settingsTitle"))+' <span class="sub" style="font-weight:400">— '+escapeHtml(t("recon.settingsSub"))+'</span></summary>'+
         '<div style="padding:0 18px 18px 18px">'+
           '<div class="row2" style="margin-top:10px">'+
-            '<div class="field"><label>Reconcile from</label><input type="date" id="rc_start" value="'+escapeHtml(st.start)+'"></div>'+
-            '<div class="field"><label>Flag as overdue after (days)</label><input type="number" min="1" id="rc_days" value="'+st.days+'"></div>'+
+            '<div class="field"><label>'+escapeHtml(t("recon.startDate"))+'</label><input type="date" id="rc_start" value="'+escapeHtml(st.start)+'"></div>'+
+            '<div class="field"><label>'+escapeHtml(t("recon.overdueDays"))+'</label><input type="number" min="1" id="rc_days" value="'+st.days+'"></div>'+
           '</div>'+
-          '<div class="table-scroll" style="margin-top:10px"><table><thead><tr><th>Carrier</th><th>Opening balance (already held at start)</th><th>Fee per order (NT$)</th><th>Fee %</th><th>Fee charged on</th></tr></thead>'+
+          '<div class="table-scroll" style="margin-top:10px"><table><thead><tr><th>'+escapeHtml(t("recon.colCarrier"))+'</th><th>'+escapeHtml(t("recon.colOpening"))+'</th><th>'+escapeHtml(t("recon.colFeePer"))+'</th><th>'+escapeHtml(t("recon.colFeePct"))+'</th><th>'+escapeHtml(t("recon.colFeeBase"))+'</th></tr></thead>'+
           '<tbody>'+feeRowsHtml+'</tbody></table></div>'+
-          '<p class="sub" style="margin-top:10px">Tip: set the start date to when every order is already in the system. Opening balance is whatever '+escapeHtml(CARRIERS.join("/"))+' was already holding and not yet paid out as of that date \u2014 check each carrier\u2019s own seller portal. Leave fees at 0 and adjust later if the running balance drifts.</p>'+
-          '<div style="margin-top:10px"><button type="button" class="btn btn-primary btn-sm" id="btnReconSaveSettings">Save settings</button></div>'+
+          '<p class="sub" style="margin-top:10px">'+escapeHtml(t("recon.settingsTip",{carriers:CARRIERS.join("/")}))+'</p>'+
+          '<div style="margin-top:10px"><button type="button" class="btn btn-primary btn-sm" id="btnReconSaveSettings">'+escapeHtml(t("recon.saveSettings"))+'</button></div>'+
         '</div></details>' : '');
 
     panel.querySelectorAll("[data-recon-select]").forEach(function(btn){
@@ -4576,11 +5119,12 @@
     if(!body) return;
     var carrier = state.reconCarrier || CARRIERS[0];
     body.innerHTML =
-      '<div class="field"><label>Carrier</label><select id="rd_carrier">'+CARRIERS.map(function(c){ return '<option value="'+escapeHtml(c)+'"'+(c===carrier?" selected":"")+'>'+escapeHtml(c)+'</option>'; }).join("")+'</select></div>'+
-      '<div class="field"><label>Date received</label><input id="rd_date" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div>'+
-      '<div class="field"><label>Amount (NT$)</label><input id="rd_amount" type="number" min="0" step="0.01" placeholder="0"></div>'+
-      '<div class="field"><label>Note (optional)</label><input id="rd_note" type="text" placeholder="e.g. 7-Eleven transfer, 15\u201321 Dec"></div>'+
-      '<p class="sub">This is recorded in the Finance ledger as income, category "'+escapeHtml(RECON_CARRIER_CATEGORY[carrier])+'".</p>';
+      '<p class="sub">'+escapeHtml(t("recon.depositHint"))+'</p>'+
+      '<div class="field"><label>'+escapeHtml(t("recon.depositCarrier"))+'</label><select id="rd_carrier">'+CARRIERS.map(function(c){ return '<option value="'+escapeHtml(c)+'"'+(c===carrier?" selected":"")+'>'+escapeHtml(c)+'</option>'; }).join("")+'</select></div>'+
+      '<div class="field"><label>'+escapeHtml(t("recon.depositDate"))+'</label><input id="rd_date" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div>'+
+      '<div class="field"><label>'+escapeHtml(t("recon.depositAmount"))+'</label><input id="rd_amount" type="number" min="0" step="0.01" placeholder="0"></div>'+
+      '<div class="field"><label>'+escapeHtml(t("recon.depositNote"))+'</label><input id="rd_note" type="text" placeholder="'+escapeHtml(t("recon.depositNotePh"))+'"></div>'+
+      '<p class="sub">'+escapeHtml(t("recon.depositLedgerHint",{category:RECON_CARRIER_CATEGORY[carrier]}))+'</p>';
   }
   async function submitReconDeposit(){
     var carrierEl = document.getElementById("rd_carrier");
@@ -4689,66 +5233,130 @@
     }).sort(function(a,b){ return a.product_name.localeCompare(b.product_name) || String(a.variant).localeCompare(String(b.variant)); });
   }
 
+  var invStatusFilter = "";
+
+  // PNP's vStock() 5-state classification (st()), adapted: no "partner
+  // dropship" branch since QT's inventory model has none. Reuses the same
+  // 30-day sales-velocity index the Alerts engine already computes, so
+  // "Sắp hết"/"Tồn lâu" read the same signal everywhere in the app.
+  function invStockState(r, vel){
+    var available = r.stock_on_hand - r.stock_reserved;
+    var v = vel[r.id] || {sold30:0, last:null};
+    var cover = v.sold30 ? available/(v.sold30/30) : Infinity;
+    if(available < 0) return "Negative";
+    if(v.sold30 && cover < 10) return "Low";
+    if(available > 0 && (!v.last || daysSince(v.last) > 60)) return "Slow";
+    if(available === 0) return "Out";
+    return "OK";
+  }
+  var INV_STATE_TAG = {Negative:"Error", Low:"Reconfirm", Slow:"Schedule", Out:"Cancel", OK:"Received"};
+  var INV_STATE_I18N = {Negative:"inv.stNegative", Low:"inv.stLow", Slow:"inv.stSlow", Out:"inv.stOut", OK:"inv.stOk"};
+
+  // PNP's retCard(), folded into the Inventory view: QT's Returns tab is no
+  // longer a separate nav item (per the directive to match PNP's 13-section
+  // structure, which has no standalone Returns tab — PNP keeps returned
+  // stock inside Kho). The restock workflow itself is unchanged.
+  function inventoryReturnsCardHtml(){
+    var mine = myMarkets();
+    var list = state.orders.filter(function(o){ return mine.indexOf(o.market)>=0 && o.status==="Return"; })
+      .sort(function(a,b){ return new Date(b.order_date)-new Date(a.order_date); });
+    var editable = can("canEditInventory");
+
+    var rowsHtml = list.map(function(o){
+      var total = o.total_amount!=null?o.total_amount:computeTotal(o);
+      return '<tr>'+
+        '<td class="cell-code" data-l="'+escapeHtml(t("inv.returnsCol1"))+'">'+escapeHtml(o.order_code)+' <span class="tag mk">'+escapeHtml(marketLabel(o.market))+'</span></td>'+
+        '<td data-l="'+escapeHtml(t("inv.returnsCol3"))+'">'+escapeHtml(o.customer_name)+'</td>'+
+        '<td data-l="'+escapeHtml(t("inv.returnsCol4"))+'">'+o.items.map(function(it){ return escapeHtml(it.product)+(it.variant?" ("+escapeHtml(it.variant)+")":"")+" ×"+it.qty; }).join("<br>")+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("inv.returnsCol5"))+'">'+fmtMoney(total)+'</td>'+
+        '<td data-l="'+escapeHtml(t("inv.returnsCol6"))+'">'+(o.restocked
+          ? '<span class="tag Received">'+escapeHtml(t("inv.restocked"))+'</span>'
+          : (editable ? '<button class="btn btn-ghost btn-sm" data-restock="'+o.id+'">'+escapeHtml(t("inv.restock"))+'</button>' : '<span class="tag Schedule">'+escapeHtml(t("inv.restockPending"))+'</span>'))+
+        '</td>'+
+      '</tr>';
+    }).join("");
+
+    return '<div class="card" style="margin-bottom:14px">'+
+      '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 style="margin:0;font-size:16px">'+escapeHtml(t("inv.returnsTitle"))+'</h2><span class="sm" style="color:var(--text-muted)">'+escapeHtml(t("inv.returnsSub"))+'</span></div>'+
+      (list.length
+        ? '<div class="table-scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>'+escapeHtml(t("inv.returnsCol1"))+'</th><th>'+escapeHtml(t("inv.returnsCol3"))+'</th><th>'+escapeHtml(t("inv.returnsCol4"))+'</th><th>'+escapeHtml(t("inv.returnsCol5"))+'</th><th>'+escapeHtml(t("inv.returnsCol6"))+'</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'
+        : '<p style="color:var(--text-muted);margin-top:8px">'+escapeHtml(t("inv.returnsEmpty"))+'</p>')+
+    '</div>';
+  }
+
+  function wireInventoryReturnsCard(panel){
+    panel.querySelectorAll("[data-restock]").forEach(function(btn){
+      btn.addEventListener("click", function(){ restockOrder(btn.getAttribute("data-restock")); });
+    });
+  }
+
   function renderInventory(){
     var editable = can("canEditInventory");
-    var rows = inventoryRows();
-    var lowCount = state.inventory.filter(function(r){ return (r.stock_on_hand-r.stock_reserved) <= r.reorder_point; }).length;
+    var vel = inventoryVelocity();
+    var rows = inventoryRows().filter(function(r){
+      return !invStatusFilter || invStockState(r, vel)===invStatusFilter;
+    });
     var totalUnits = state.inventory.reduce(function(s,r){ return s+r.stock_on_hand; },0);
-    var totalValue = state.inventory.reduce(function(s,r){ return s+r.stock_on_hand*r.price; },0);
+    var totalValue = state.inventory.reduce(function(s,r){ return s+Math.max(0,r.stock_on_hand)*(r.cost_price||0); },0);
 
     var rowsHtml = rows.map(function(r){
       var available = r.stock_on_hand - r.stock_reserved;
-      var pct = r.stock_on_hand ? Math.max(0,Math.min(100, available/Math.max(r.stock_on_hand,1)*100)) : 0;
-      var barClass = available<=0 ? "out" : (available<=r.reorder_point ? "low" : "");
-      var flag = available<=0
-        ? '<span class="badge" style="background:var(--critical-bg);color:var(--critical);border-color:var(--critical-border)"><span class="dot" style="background:var(--critical)"></span>Out</span>'
-        : (available<=r.reorder_point
-          ? '<span class="badge" style="background:var(--pending-bg);color:var(--pending);border-color:var(--pending-border)"><span class="dot" style="background:var(--pending)"></span>Low</span>'
-          : '<span class="badge" style="background:var(--good-bg);color:var(--good);border-color:var(--good-border)"><span class="dot" style="background:var(--good)"></span>OK</span>');
+      var v = vel[r.id] || {sold30:0, last:null};
+      var cover = v.sold30 ? available/(v.sold30/30) : Infinity;
+      var st = invStockState(r, vel);
       return '<tr>'+
-        '<td class="sku-cell"><span class="nm">'+escapeHtml(r.product_name)+(r.variant?' — '+escapeHtml(r.variant):'')+'</span><span class="code">'+escapeHtml(r.product_code)+(r.barcode?' · '+escapeHtml(r.barcode):'')+'</span></td>'+
-        '<td class="num">'+r.stock_on_hand+'</td>'+
-        '<td class="num">'+r.stock_reserved+'</td>'+
-        '<td class="num">'+available+'</td>'+
-        '<td><div class="stockbar '+barClass+'"><span style="width:'+pct+'%"></span></div></td>'+
-        '<td class="num">'+r.reorder_point+'</td>'+
-        '<td class="num">'+fmtMoney(r.price)+'</td>'+
-        '<td>'+flag+'</td>'+
-        '<td>'+(editable?'<button class="btn btn-ghost btn-sm" data-adjust="'+r.id+'">Adjust</button>':'<span style="color:var(--text-faint);font-size:12px">View only</span>')+'</td>'+
+        '<td class="sku-cell" data-l="'+escapeHtml(t("inv.colSku"))+'"><span class="nm">'+escapeHtml(r.product_name)+(r.variant?' — '+escapeHtml(r.variant):'')+'</span><span class="code">'+escapeHtml(r.product_code)+'</span></td>'+
+        '<td class="num" data-l="'+escapeHtml(t("inv.colStock"))+'">'+(available<0?'<span style="color:var(--critical)">'+available+'</span>':available)+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("inv.colSold30"))+'">'+v.sold30+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("inv.colCover"))+'">'+(available<0?'<span style="color:var(--critical)">'+escapeHtml(t("inv.negative"))+'</span>':(cover===Infinity?'—':escapeHtml(t("inv.days",{n:Math.round(cover)}))))+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("inv.colCost"))+'">'+(r.cost_price?fmtMoney(r.cost_price):'<span style="color:var(--critical)">'+escapeHtml(t("inv.missingCost"))+'</span>')+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("inv.colPrice"))+'">'+fmtMoney(r.price)+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("inv.colValue"))+'">'+fmtMoney(Math.max(0,r.stock_on_hand)*(r.cost_price||0))+'</td>'+
+        '<td data-l="'+escapeHtml(t("inv.colBarcode"))+'">'+(r.barcode?escapeHtml(r.barcode):'<span style="color:var(--text-faint)">'+escapeHtml(t("inv.noBarcode"))+'</span>')+'</td>'+
+        '<td data-l="'+escapeHtml(t("inv.colStatus"))+'"><span class="tag '+INV_STATE_TAG[st]+'">'+escapeHtml(t(INV_STATE_I18N[st]))+'</span></td>'+
+        '<td>'+(editable?'<button class="btn btn-ghost btn-sm" data-adjust="'+r.id+'">'+escapeHtml(t("inv.edit"))+'</button>':'')+'</td>'+
       '</tr>';
     }).join("");
 
     var panel = document.getElementById("panel-inventory");
+    var statusOpts = ["Negative","Low","Slow","Out","OK"].map(function(s){
+      return '<option value="'+s+'"'+(invStatusFilter===s?' selected':'')+'>'+escapeHtml(t(INV_STATE_I18N[s]))+'</option>';
+    }).join("");
+
     panel.innerHTML =
-      '<div class="stats">'+
-        '<div class="stat"><div class="label">SKUs tracked</div><div class="value num">'+state.inventory.length+'</div><div class="sub">across '+catalogProducts().length+' products</div></div>'+
-        '<div class="stat"><div class="label">Units on hand</div><div class="value num">'+totalUnits+'</div><div class="sub">warehouse total</div></div>'+
-        '<div class="stat"><div class="label">Inventory value</div><div class="value num">'+fmtMoney(totalValue)+'</div><div class="sub">at catalog price</div></div>'+
-        '<div class="stat'+(lowCount?" attn":"")+'"><div class="label">Low / out of stock</div><div class="value num">'+lowCount+'</div><div class="sub">at or below reorder point</div></div>'+
+      '<div class="top" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:4px">'+
+        '<div><h1 style="margin:0;font-size:22px">'+escapeHtml(t("inv.title",{n:state.inventory.length, val:fmtMoney(totalValue)}))+'</h1>'+
+          '<p class="sub" style="margin:4px 0 0">'+escapeHtml(t("inv.subtitle"))+'</p></div>'+
+        (editable?'<button type="button" class="btn btn-primary btn-sm" id="btnAddProduct">'+escapeHtml(t("inv.addProduct"))+'</button>':'')+
       '</div>'+
+      inventoryReturnsCardHtml()+
       '<div class="toolbar">'+
         '<div class="search">'+
           '<svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'+
-          '<input id="invSearchInput" type="text" placeholder="Search product, SKU or barcode…" autocomplete="off" value="'+escapeHtml(invSearch)+'">'+
+          '<input id="invSearchInput" type="text" placeholder="'+escapeHtml(t("inv.searchPh"))+'" autocomplete="off" value="'+escapeHtml(invSearch)+'">'+
         '</div>'+
-        (editable?'<button type="button" class="btn btn-primary btn-sm" id="btnAddProduct">+ Add product</button>':'')+
+        '<select id="invStatusSelect" class="btn btn-ghost btn-sm"><option value="">'+escapeHtml(t("inv.filterAll"))+'</option>'+statusOpts+'</select>'+
       '</div>'+
-      '<div class="panel">'+
-        '<div class="panel-head"><h3>Stock on hand</h3><span class="sub">Shared warehouse · used across all 4 markets</span></div>'+
-        '<div class="table-scroll"><table><thead><tr>'+
-          '<th>SKU</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Level</th><th>Reorder pt.</th><th>Price</th><th>Status</th><th></th>'+
+      '<div class="card scroll">'+
+        '<div class="table-scroll"><table class="stack"><thead><tr>'+
+          '<th>'+escapeHtml(t("inv.colSku"))+'</th><th>'+escapeHtml(t("inv.colStock"))+'</th><th>'+escapeHtml(t("inv.colSold30"))+'</th><th>'+escapeHtml(t("inv.colCover"))+'</th>'+
+          '<th>'+escapeHtml(t("inv.colCost"))+'</th><th>'+escapeHtml(t("inv.colPrice"))+'</th><th>'+escapeHtml(t("inv.colValue"))+'</th><th>'+escapeHtml(t("inv.colBarcode"))+'</th><th>'+escapeHtml(t("inv.colStatus"))+'</th><th></th>'+
         '</tr></thead><tbody>'+(rowsHtml||'')+'</tbody></table></div>'+
-        (rows.length?'':'<div class="empty-state"><div>No SKUs match your search.</div></div>')+
+        (rows.length?'':'<div class="empty-state"><div>'+escapeHtml(t("inv.empty"))+'</div></div>')+
       '</div>';
 
     document.getElementById("invSearchInput").addEventListener("input", function(e){
       invSearch = e.target.value; renderInventory();
+    });
+    document.getElementById("invStatusSelect").addEventListener("change", function(e){
+      invStatusFilter = e.target.value; renderInventory();
     });
     panel.querySelectorAll("[data-adjust]").forEach(function(btn){
       btn.addEventListener("click", function(){ openStockAdjust(btn.getAttribute("data-adjust")); });
     });
     var addBtn = document.getElementById("btnAddProduct");
     if(addBtn) addBtn.addEventListener("click", openAddProduct);
+    wireInventoryReturnsCard(panel);
   }
 
   /* ============================================================
@@ -4928,25 +5536,29 @@
     var byStreamer = {};
     scoped.forEach(function(o){
       var key = o.streamer+"||"+o.market;
-      if(!byStreamer[key]) byStreamer[key] = {streamer:o.streamer, market:o.market, orders:0, revenue:0, received:0, qty:0};
+      if(!byStreamer[key]) byStreamer[key] = {streamer:o.streamer, market:o.market, orders:0, revenue:0, received:0, qty:0, lost:0};
       byStreamer[key].orders += 1;
       byStreamer[key].revenue += (o.total_amount!=null?o.total_amount:computeTotal(o));
       if(o.status==="Received") byStreamer[key].received += 1;
+      if(o.status==="Cancel" || o.status==="Return") byStreamer[key].lost += 1;
       byStreamer[key].qty += o.items.reduce(function(s,it){ return s+it.qty; },0);
     });
     var list = Object.keys(byStreamer).map(function(k){ return byStreamer[k]; })
       .sort(function(a,b){ return b.revenue-a.revenue; });
+    var maxRevenue = Math.max(1, Math.max.apply(null, list.map(function(s){ return s.revenue; }).concat([0])));
 
     var rowsHtml = list.map(function(s){
+      var cancelPct = s.orders ? Math.round(s.lost/s.orders*100) : null;
       return '<tr>'+
-        '<td class="cell-cust"><div class="name">'+escapeHtml(s.streamer)+'</div></td>'+
-        '<td><span class="cell-market">'+MARKET_BY_KEY[s.market].code+'</span></td>'+
-        '<td class="num">'+s.orders+'</td>'+
-        '<td class="num">'+s.received+'</td>'+
-        '<td class="num">'+s.qty+'</td>'+
-        '<td class="num">'+fmtMoney(s.revenue)+'</td>'+
-        '<td class="num">'+fmtMoney(s.orders?s.revenue/s.orders:0)+'</td>'+
-        '<td class="num">'+fmtMoney(s.qty?s.revenue/s.qty:0)+'</td>'+
+        '<td data-l="'+escapeHtml(t("streamTab.colStreamer"))+'"><b>'+escapeHtml(s.streamer)+'</b></td>'+
+        '<td data-l="'+escapeHtml(t("streamTab.colMarket"))+'"><span class="tag mk">'+escapeHtml(marketLabel(s.market))+'</span></td>'+
+        '<td class="num" data-l="'+escapeHtml(t("streamTab.colOrders"))+'">'+s.orders+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("streamTab.colReceived"))+'">'+s.received+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("streamTab.colQty"))+'">'+s.qty+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("streamTab.colRevenue"))+'">'+fmtMoney(s.revenue)+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("streamTab.colAvgOrder"))+'">'+fmtMoney(s.orders?s.revenue/s.orders:0)+'</td>'+
+        '<td class="num'+(cancelPct!=null && cancelPct>10?' down':'')+'" data-l="'+escapeHtml(t("streamTab.colCancelRate"))+'">'+(cancelPct!=null?cancelPct+'%':'—')+'</td>'+
+        '<td style="width:26%"><div class="bars-cell"><div class="t"><i style="width:'+(s.revenue/maxRevenue*100)+'%"></i></div></div></td>'+
       '</tr>';
     }).join("");
 
@@ -4958,9 +5570,12 @@
     var nd = daysInMonth(month);
     var names = streamerNamesScoped();
     var canEditHours = canManageFinance();
+    var todayIso = new Date().toISOString().slice(0,10);
+    var isCurrentMonth = month === todayIso.slice(0,7);
+    var todayDay = +todayIso.slice(8,10);
 
     var dayHeadHtml = "";
-    for(var d=1; d<=nd; d++){ dayHeadHtml += '<th class="num" style="min-width:30px">'+d+'</th>'; }
+    for(var d=1; d<=nd; d++){ dayHeadHtml += '<th class="'+(isCurrentMonth && d===todayDay?'cal-today':'')+'">'+d+'</th>'; }
 
     var hoursRowsHtml = names.map(function(name){
       var doc = streamerHoursDoc(name, month);
@@ -4969,14 +5584,14 @@
       var cells = "";
       for(var dd=1; dd<=nd; dd++){
         var v = days[dd]!=null ? days[dd] : "";
-        cells += '<td style="padding:2px">'+
+        cells += '<td class="cal-cell'+(v!==""?' has-val':'')+'">'+
           (canEditHours
-            ? '<input type="number" min="0" step="0.5" class="live-hour-input" data-streamer="'+escapeHtml(name)+'" data-day="'+dd+'" value="'+(v!==""?v:"")+'" style="width:44px;text-align:center;padding:3px">'
-            : (v!==""?'<span class="num">'+v+'</span>':'')
+            ? '<input type="number" min="0" step="0.5" class="live-hour-input" data-streamer="'+escapeHtml(name)+'" data-day="'+dd+'" value="'+(v!==""?v:"")+'">'
+            : (v!==""?v:'')
           )+
         '</td>';
       }
-      return '<tr><td class="cell-cust"><div class="name">'+escapeHtml(name)+'</div></td>'+cells+'<td class="num"><b>'+(Math.round(total*100)/100)+'</b></td></tr>';
+      return '<tr><td class="cal-name"><b>'+escapeHtml(name)+'</b></td>'+cells+'<td class="num"><b>'+(Math.round(total*100)/100)+'</b></td></tr>';
     }).join("");
 
     var payRowsHtml = names.map(function(name){
@@ -4984,40 +5599,45 @@
       var stats = streamerMonthStats(name, month);
       var salary = streamerSalary(name, month);
       return '<tr>'+
-        '<td class="cell-cust"><div class="name">'+escapeHtml(name)+'</div></td>'+
-        '<td class="num"><input type="number" min="0" step="any" class="live-pay-input" data-streamer="'+escapeHtml(name)+'" data-field="base" value="'+pay.base+'" style="width:100px;text-align:right"'+(canEditHours?'':' disabled')+'></td>'+
-        '<td class="num"><input type="number" min="0" step="any" class="live-pay-input" data-streamer="'+escapeHtml(name)+'" data-field="rate" value="'+pay.rate+'" style="width:90px;text-align:right"'+(canEditHours?'':' disabled')+'></td>'+
-        '<td class="num"><input type="number" min="0" step="any" class="live-pay-input" data-streamer="'+escapeHtml(name)+'" data-field="pct" value="'+pay.pct+'" style="width:80px;text-align:right"'+(canEditHours?'':' disabled')+'></td>'+
-        '<td class="num">'+(Math.round(stats.hours*100)/100)+'</td>'+
-        '<td class="num">'+fmtMoney(stats.receivedRevenue)+'</td>'+
-        '<td class="num"><b>'+fmtMoney(salary)+'</b></td>'+
+        '<td data-l="'+escapeHtml(t("streamTab.colStreamer"))+'"><b>'+escapeHtml(name)+'</b></td>'+
+        '<td class="num" data-l="'+escapeHtml(t("streamTab.colBase"))+'"><input type="number" min="0" step="any" class="live-pay-input" data-streamer="'+escapeHtml(name)+'" data-field="base" value="'+pay.base+'" style="width:100px;text-align:right"'+(canEditHours?'':' disabled')+'></td>'+
+        '<td class="num" data-l="'+escapeHtml(t("streamTab.colRate"))+'"><input type="number" min="0" step="any" class="live-pay-input" data-streamer="'+escapeHtml(name)+'" data-field="rate" value="'+pay.rate+'" style="width:90px;text-align:right"'+(canEditHours?'':' disabled')+'></td>'+
+        '<td class="num" data-l="'+escapeHtml(t("streamTab.colPct"))+'"><input type="number" min="0" step="any" class="live-pay-input" data-streamer="'+escapeHtml(name)+'" data-field="pct" value="'+pay.pct+'" style="width:80px;text-align:right"'+(canEditHours?'':' disabled')+'></td>'+
+        '<td class="num" data-l="'+escapeHtml(t("streamTab.colHours"))+'">'+(Math.round(stats.hours*100)/100)+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("streamTab.colReceivedRev"))+'">'+fmtMoney(stats.receivedRevenue)+'</td>'+
+        '<td class="num" data-l="'+escapeHtml(t("streamTab.colPay"))+'"><b>'+fmtMoney(salary)+'</b></td>'+
       '</tr>';
     }).join("");
     var totalPayroll = names.reduce(function(s,n){ return s+streamerSalary(n, month); }, 0);
 
     var panel = document.getElementById("panel-streamers");
     panel.innerHTML =
+      '<div class="top" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:4px">'+
+        '<div><h1 style="margin:0;font-size:22px">'+escapeHtml(t("streamTab.title"))+'</h1>'+
+          '<p class="sub" style="margin:4px 0 0">'+escapeHtml(t("streamTab.subtitle"))+'</p></div>'+
+        '<select id="liveMonthSelect" style="width:auto">'+months.map(function(m){ return '<option value="'+m+'"'+(m===month?' selected':'')+'>'+liveMonthLabel(m)+'</option>'; }).join("")+'</select>'+
+      '</div>'+
       '<div class="panel">'+
-        '<div class="panel-head"><h3>Streamer performance</h3><span class="sub">Live-channel orders attributed to each streamer, for bonus calculation</span></div>'+
-        '<div class="table-scroll"><table><thead><tr>'+
-          '<th>Streamer</th><th>Mkt</th><th>Orders</th><th>Received</th><th>Product qty</th><th>Revenue</th><th>Avg. order value</th><th>Avg. product value</th>'+
-        '</tr></thead><tbody>'+(rowsHtml||'')+'</tbody></table></div>'+
-        (list.length?'':'<div class="empty-state"><div>No streamer-attributed orders yet — set a streamer on Live orders to see performance here.</div></div>')+
+        '<div class="panel-head"><h3>'+escapeHtml(t("streamTab.hoursTitle",{month:liveMonthLabel(month)}))+'</h3></div>'+
+        (names.length ?
+          '<div class="table-scroll"><table class="cal"><thead><tr><th></th>'+dayHeadHtml+'<th>'+escapeHtml(t("streamTab.total"))+'</th></tr></thead>'+
+          '<tbody>'+hoursRowsHtml+'</tbody></table></div>'
+          : '<div class="empty-state"><div>'+escapeHtml(t("streamTab.perfEmpty"))+'</div></div>')+
       '</div>'+
       '<div class="panel" style="margin-top:14px">'+
-        '<div class="panel-head"><h3>Live hours — '+liveMonthLabel(month)+'</h3><span class="sub">Actual hours live-streamed each day, used for the payroll calculation below.</span></div>'+
-        '<div class="toolbar" style="padding:0 18px 12px"><select id="liveMonthSelect">'+months.map(function(m){ return '<option value="'+m+'"'+(m===month?' selected':'')+'>'+liveMonthLabel(m)+'</option>'; }).join("")+'</select></div>'+
-        (names.length ?
-          '<div class="table-scroll"><table><thead><tr><th>Streamer</th>'+dayHeadHtml+'<th class="num">Total</th></tr></thead>'+
-          '<tbody>'+hoursRowsHtml+'</tbody></table></div>'
-          : '<div class="empty-state"><div>No streamer-attributed orders yet — set a streamer on Live orders to track hours here.</div></div>')+
+        '<div class="panel-head"><h3>'+escapeHtml(t("streamTab.perfTitle",{month:liveMonthLabel(month)}))+'</h3></div>'+
+        '<div class="table-scroll"><table class="stack"><thead><tr>'+
+          '<th>'+escapeHtml(t("streamTab.colStreamer"))+'</th><th>'+escapeHtml(t("streamTab.colMarket"))+'</th><th class="num">'+escapeHtml(t("streamTab.colOrders"))+'</th><th class="num">'+escapeHtml(t("streamTab.colReceived"))+'</th><th class="num">'+escapeHtml(t("streamTab.colQty"))+'</th><th class="num">'+escapeHtml(t("streamTab.colRevenue"))+'</th><th class="num">'+escapeHtml(t("streamTab.colAvgOrder"))+'</th><th class="num">'+escapeHtml(t("streamTab.colCancelRate"))+'</th><th></th>'+
+        '</tr></thead><tbody>'+(rowsHtml||'')+'</tbody></table></div>'+
+        (list.length?'':'<div class="empty-state"><div>'+escapeHtml(t("streamTab.perfEmpty"))+'</div></div>')+
       '</div>'+
       (canManageFinance() && names.length ?
       '<div class="panel" style="margin-top:14px">'+
-        '<div class="panel-head"><h3>Payroll — '+liveMonthLabel(month)+': '+fmtMoney(totalPayroll)+'</h3><span class="sub">Pay = base salary + hours \u00d7 hourly rate + revenue of Received orders \u00d7 commission %. Rates are saved per streamer and reused next month.</span><div style="flex:1 1 auto"></div><button type="button" class="btn btn-primary btn-sm" id="btnPostPayroll">Post payroll to ledger</button></div>'+
-        '<div class="table-scroll"><table><thead><tr><th>Streamer</th><th class="num">Base / month</th><th class="num">NT$ / hour</th><th class="num">Commission %</th><th class="num">Hours</th><th class="num">Received revenue</th><th class="num">Monthly pay</th></tr></thead>'+
+        '<div class="panel-head"><h3>'+escapeHtml(t("streamTab.payrollTitle",{month:liveMonthLabel(month),amount:fmtMoney(totalPayroll)}))+'</h3><span class="sub">'+escapeHtml(t("streamTab.payrollNote"))+'</span><div style="flex:1 1 auto"></div><button type="button" class="btn btn-primary btn-sm" id="btnPostPayroll">'+escapeHtml(t("streamTab.postPayroll"))+'</button></div>'+
+        '<div class="table-scroll"><table class="stack"><thead><tr><th>'+escapeHtml(t("streamTab.colStreamer"))+'</th><th class="num">'+escapeHtml(t("streamTab.colBase"))+'</th><th class="num">'+escapeHtml(t("streamTab.colRate"))+'</th><th class="num">'+escapeHtml(t("streamTab.colPct"))+'</th><th class="num">'+escapeHtml(t("streamTab.colHours"))+'</th><th class="num">'+escapeHtml(t("streamTab.colReceivedRev"))+'</th><th class="num">'+escapeHtml(t("streamTab.colPay"))+'</th></tr></thead>'+
         '<tbody>'+payRowsHtml+'</tbody></table></div>'+
-      '</div>' : '');
+      '</div>' : '')+
+      teamCard();
 
     var liveMonthSel = document.getElementById("liveMonthSelect");
     if(liveMonthSel) liveMonthSel.addEventListener("change", function(){ state.streamerMonth = liveMonthSel.value; renderStreamers(); });
@@ -5040,17 +5660,19 @@
           submitPostPayroll(month);
         } else {
           postBtn.dataset.armed = "1";
-          postBtn.textContent = "Confirm — post to ledger?";
-          postBtn._armTimer = setTimeout(function(){ postBtn.dataset.armed=""; postBtn.textContent="Post payroll to ledger"; }, 3000);
+          postBtn.textContent = t("streamTab.confirmPost");
+          postBtn._armTimer = setTimeout(function(){ postBtn.dataset.armed=""; postBtn.textContent=t("streamTab.postPayroll"); }, 3000);
         }
       });
     }
+    wireTeamCard(panel);
   }
 
   function streamerNamesScoped(){
     var mine = myMarkets();
     var names = {};
     state.orders.forEach(function(o){ if(mine.indexOf(o.market)>=0 && o.streamer) names[o.streamer]=true; });
+    state.streamers.forEach(function(s){ if(!s.hidden && mine.indexOf(s.market)>=0) names[s.name]=true; });
     return Object.keys(names).sort(function(a,b){ return a.localeCompare(b); });
   }
   function daysInMonth(m){
@@ -5435,7 +6057,7 @@
 
     // 6. Returns not restocked after 14 days
     var rw = myOrders.filter(function(o){ return o.status==="Return" && !o.restocked && daysSince(statusEnteredAt(o,"Return"))>14; });
-    if(rw.length) a.push({lvl:"mid", go:"returns", key:"returnsWaiting",
+    if(rw.length) a.push({lvl:"mid", go:"inventory", key:"returnsWaiting",
       n:rw.length, list:rw.slice(0,4).map(function(o){ return o.order_code; }).join(", ")});
 
     // 7. Purchase orders awaiting partner reply >2 days
@@ -5875,38 +6497,11 @@
   /* ============================================================
      RETURNS
   ============================================================ */
-  function renderReturns(){
-    var mine = myMarkets();
-    var list = state.orders.filter(function(o){ return mine.indexOf(o.market)>=0 && o.status==="Return"; })
-      .sort(function(a,b){ return new Date(b.order_date)-new Date(a.order_date); });
-
-    var rowsHtml = list.map(function(o){
-      var total = o.total_amount!=null?o.total_amount:computeTotal(o);
-      return '<tr>'+
-        '<td class="cell-code">'+escapeHtml(o.order_code)+'</td>'+
-        '<td><span class="cell-market">'+MARKET_BY_KEY[o.market].code+'</span></td>'+
-        '<td class="cell-cust"><div class="name">'+escapeHtml(o.customer_name)+'</div></td>'+
-        '<td>'+o.items.map(function(it){ return escapeHtml(it.product)+(it.variant?" ("+escapeHtml(it.variant)+")":"")+" ×"+it.qty; }).join("<br>")+'</td>'+
-        '<td class="num">'+fmtMoney(total)+'</td>'+
-        '<td>'+(o.restocked
-          ? '<span class="badge" style="background:var(--good-bg);color:var(--good);border-color:var(--good-border)"><span class="dot" style="background:var(--good)"></span>Restocked</span>'
-          : (can("canEditInventory") ? '<button class="btn btn-ghost btn-sm" data-restock="'+o.id+'">Restock items</button>' : '<span style="color:var(--text-faint);font-size:12px">Pending restock</span>'))+
-        '</td>'+
-      '</tr>';
-    }).join("");
-
-    var panel = document.getElementById("panel-returns");
-    panel.innerHTML =
-      '<div class="panel">'+
-        '<div class="panel-head"><h3>Returned orders</h3><span class="sub">Restocking adds the returned items back to shared inventory</span></div>'+
-        '<div class="table-scroll"><table><thead><tr><th>Order code</th><th>Mkt</th><th>Customer</th><th>Items</th><th>Total</th><th>Restock</th></tr></thead><tbody>'+(rowsHtml||'')+'</tbody></table></div>'+
-        (list.length?'':'<div class="empty-state"><div>No returned orders in your visible markets.</div></div>')+
-      '</div>';
-
-    panel.querySelectorAll("[data-restock]").forEach(function(btn){
-      btn.addEventListener("click", function(){ restockOrder(btn.getAttribute("data-restock")); });
-    });
-  }
+  // (renderReturns() removed — Returns is no longer a standalone nav tab,
+  // per PNP's structure, which has no separate Returns section. Its content
+  // now lives as inventoryReturnsCardHtml()/wireInventoryReturnsCard() inside
+  // the Inventory tab; restockOrder() below is unchanged and still does the
+  // actual work.)
 
   async function restockOrder(orderId){
     var o = state.orders.find(function(x){ return x.id===orderId; });
@@ -6168,63 +6763,18 @@
      channel later never changes past orders — it only narrows the
      choices offered for new ones.
   ============================================================ */
-  function renderChannels(){
-    var counts = {};
-    state.orders.forEach(function(o){ counts[o.channel] = (counts[o.channel]||0)+1; });
-
-    var rows = state.channels.slice().sort(function(a,b){ return a.name.localeCompare(b.name); });
-    var rowsHtml = rows.map(function(c){
-      var n = counts[c.name]||0;
-      return '<tr>'+
-        '<td class="cell-cust"><div class="name">'+escapeHtml(c.name)+'</div></td>'+
-        '<td class="num">'+n+'</td>'+
-        '<td class="pick-row-actions">'+
-          '<button type="button" class="btn btn-sm btn-outline-critical" data-remove-channel="'+c.id+'">Remove</button>'+
-        '</td>'+
-      '</tr>';
-    }).join("");
-
-    var panel = document.getElementById("panel-channels");
-    panel.innerHTML =
-      '<div class="toolbar">'+
-        '<div class="field" style="flex:0 1 320px;margin:0"><input id="newChannelInput" type="text" placeholder="New channel name, e.g. Shopee Mall" autocomplete="off"></div>'+
-        '<div style="flex:1 1 auto"></div>'+
-        '<button type="button" class="btn btn-primary btn-sm" id="btnAddChannel">+ Add channel</button>'+
-      '</div>'+
-      '<div class="panel">'+
-        '<div class="panel-head"><h3>Sales channels</h3><span class="sub">'+rows.length+' channel(s) · shown in the "Sales channel" list when creating an order</span></div>'+
-        '<div class="table-scroll"><table><thead><tr><th>Channel</th><th>Orders on this channel</th><th></th></tr></thead>'+
-        '<tbody>'+(rowsHtml||'')+'</tbody></table></div>'+
-        (rows.length?'':'<div class="empty-state"><div>No sales channels yet — add one above.</div></div>')+
-      '</div>';
-
-    var addBtn = document.getElementById("btnAddChannel");
-    var input = document.getElementById("newChannelInput");
-    if(addBtn) addBtn.addEventListener("click", function(){ addChannel(input.value); });
-    if(input) input.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); addChannel(input.value); } });
-
-    panel.querySelectorAll("[data-remove-channel]").forEach(function(btn){
-      btn.addEventListener("click", function(){
-        if(btn.dataset.armed==="1"){
-          clearTimeout(btn._armTimer);
-          removeChannel(btn.getAttribute("data-remove-channel"));
-        } else {
-          btn.dataset.armed = "1";
-          btn.textContent = "Confirm remove?";
-          btn._armTimer = setTimeout(function(){ btn.dataset.armed=""; btn.textContent="Remove"; }, 3000);
-        }
-      });
-    });
-  }
+  // Sales-channel and streamer management now live inline at the bottom of
+  // the Streamers/"Live & lương" tab (see teamCard() below), matching PNP's
+  // teamCard() layout — there is no separate "channels" tab any more.
 
   async function addChannel(rawName){
     var name = (rawName||"").trim();
-    if(!name){ toast("Please enter a channel name"); return; }
-    var dupe = state.channels.some(function(c){ return c.name.toLowerCase()===name.toLowerCase(); });
-    if(dupe){ toast('"'+name+'" already exists'); return; }
+    if(!name){ toast(t("streamTab.enterName")); return; }
+    var existing = state.channels.find(function(c){ return c.name.toLowerCase()===name.toLowerCase(); });
+    if(existing){ toast(t("streamTab.dupe",{name:name})); return; }
 
     var by = state.user ? state.user.name : "—";
-    var row = {name:name, created_at:new Date().toISOString(), created_by:by};
+    var row = {name:name, hidden:false, created_at:new Date().toISOString(), created_by:by};
     if(db && channelsCol){
       try{
         var ref = await channelsCol.add(row);
@@ -6236,20 +6786,165 @@
     }
     logAction("ChannelAdded", "", name);
     toast('Added channel "'+name+'"');
-    var input = document.getElementById("newChannelInput");
-    if(input) input.value = "";
     renderAll();
   }
 
-  async function removeChannel(id){
+  async function toggleChannelHidden(id){
     var c = state.channels.find(function(x){ return x.id===id; });
     if(!c) return;
+    var nextHidden = !c.hidden;
     if(db && channelsCol){
-      try{ await channelsCol.doc(id).delete(); }catch(e){ console.warn("channel remove failed", e); toast("Could not remove — please try again"); return; }
+      try{ await channelsCol.doc(id).update({hidden:nextHidden}); }catch(e){ console.warn("channel toggle failed", e); toast("Could not update — please try again"); return; }
     }
-    state.channels = state.channels.filter(function(x){ return x.id!==id; });
-    logAction("ChannelRemoved", "", c.name);
-    toast('Removed channel "'+c.name+'"');
+    c.hidden = nextHidden;
+    logAction(nextHidden?"ChannelHidden":"ChannelUnhidden", "", c.name);
+    renderAll();
+  }
+
+  async function addStreamerManaged(rawName, market){
+    var name = (rawName||"").trim();
+    if(!name){ toast(t("streamTab.enterName")); return; }
+    var existing = state.streamers.find(function(s){ return s.name.toLowerCase()===name.toLowerCase(); });
+    if(existing){ toast(t("streamTab.dupe",{name:name})); return; }
+
+    var by = state.user ? state.user.name : "—";
+    var row = {name:name, market:market, hidden:false, created_at:new Date().toISOString(), created_by:by};
+    if(db && streamersCol){
+      try{
+        var ref = await streamersCol.add(row);
+        if(!state.streamers.some(function(s){ return s.id===ref.id; })) state.streamers.push(Object.assign({id:ref.id}, row));
+      }catch(e){ console.warn("streamer add failed", e); toast("Could not add streamer — please try again"); return; }
+    } else {
+      row.id = uid();
+      state.streamers.push(row);
+    }
+    logAction("StreamerAdded", "", name);
+    toast('Added streamer "'+name+'"');
+    renderAll();
+  }
+
+  async function toggleStreamerHidden(id){
+    var s = state.streamers.find(function(x){ return x.id===id; });
+    if(!s) return;
+    var nextHidden = !s.hidden;
+    if(db && streamersCol){
+      try{ await streamersCol.doc(id).update({hidden:nextHidden}); }catch(e){ console.warn("streamer toggle failed", e); toast("Could not update — please try again"); return; }
+    }
+    s.hidden = nextHidden;
+    logAction(nextHidden?"StreamerHidden":"StreamerUnhidden", "", s.name);
+    renderAll();
+  }
+
+  // PNP's teamCard(): a two-column Admin-only management panel for Streamers
+  // and Live channels, appended at the bottom of the Streamers/"Live &
+  // lương" tab. QT has no "linked login account" column (that's set from
+  // Users & Roles instead), so it's left out; everything else mirrors PNP.
+  function teamCard(){
+    if(!state.user || state.user.role!=="Admin") return "";
+    var cm = new Date().toISOString().slice(0,7);
+    var ordersThisMonth = state.orders.filter(function(o){ return (o.date||"").slice(0,7)===cm; });
+
+    var marketOptsFor = function(sel){
+      return MARKETS.map(function(m){ return '<option value="'+m.key+'"'+(m.key===sel?' selected':'')+'>'+m.code+'</option>'; }).join("");
+    };
+
+    var streamerRows = state.streamers.slice().sort(function(a,b){ return a.name.localeCompare(b.name); });
+    var streamerRowsHtml = streamerRows.map(function(s){
+      var n = ordersThisMonth.filter(function(o){ return o.streamer===s.name; }).length;
+      return '<tr'+(s.hidden?' class="muted-row"':'')+'>'+
+        '<td data-l="'+escapeHtml(t("streamTab.colStreamer"))+'"><b>'+escapeHtml(s.name)+'</b></td>'+
+        '<td data-l="'+escapeHtml(t("streamTab.colMarket"))+'">'+(s.market?'<span class="tag mk">'+escapeHtml(marketLabel(s.market))+'</span>':'—')+'</td>'+
+        '<td data-l="'+escapeHtml(t("streamTab.colOrdersMonth"))+'" class="num">'+n+'</td>'+
+        '<td class="pick-row-actions"><button type="button" class="btn btn-sm btn-outline" data-toggle-streamer="'+s.id+'">'+escapeHtml(t(s.hidden?"streamTab.unhide":"streamTab.hide"))+'</button></td>'+
+      '</tr>';
+    }).join("");
+
+    var channelRows = state.channels.slice().sort(function(a,b){ return a.name.localeCompare(b.name); });
+    var channelRowsHtml = channelRows.map(function(c){
+      var matching = ordersThisMonth.filter(function(o){ return o.channel===c.name; });
+      return '<tr'+(c.hidden?' class="muted-row"':'')+'>'+
+        '<td data-l="'+escapeHtml(t("streamTab.mgmtChannelTitle"))+'"><b>'+escapeHtml(c.name)+'</b></td>'+
+        '<td data-l="'+escapeHtml(t("streamTab.colOrdersMonth"))+'" class="num">'+matching.length+'</td>'+
+        '<td data-l="'+escapeHtml(t("streamTab.colRevenue"))+'" class="num">'+fmtMoney(matching.reduce(function(s,o){ return s+(o.total_amount!=null?o.total_amount:computeTotal(o)); },0))+'</td>'+
+        '<td class="pick-row-actions"><button type="button" class="btn btn-sm btn-outline" data-toggle-channel="'+c.id+'">'+escapeHtml(t(c.hidden?"streamTab.unhide":"streamTab.hide"))+'</button></td>'+
+      '</tr>';
+    }).join("");
+
+    return '<div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px">'+
+      '<div class="panel">'+
+        '<div class="panel-head"><h3>'+escapeHtml(t("streamTab.mgmtStreamerTitle"))+'</h3></div>'+
+        '<p class="sub" style="padding:0 18px">'+escapeHtml(t("streamTab.mgmtStreamerSub"))+'</p>'+
+        '<form id="formAddStreamer" class="toolbar" style="padding:0 18px 12px">'+
+          '<div class="field" style="flex:1 1 200px;margin:0"><input id="newStreamerInput" type="text" placeholder="'+escapeHtml(t("streamTab.namePh"))+'" autocomplete="off"></div>'+
+          '<select id="newStreamerMarket" style="width:auto">'+marketOptsFor(myMarkets()[0])+'</select>'+
+          '<button type="submit" class="btn btn-primary btn-sm">'+escapeHtml(t("streamTab.add"))+'</button>'+
+        '</form>'+
+        '<div class="table-scroll" style="max-height:420px;overflow:auto"><table class="stack"><thead><tr><th>'+escapeHtml(t("streamTab.colStreamer"))+'</th><th>'+escapeHtml(t("streamTab.colMarket"))+'</th><th class="num">'+escapeHtml(t("streamTab.colOrdersMonth"))+'</th><th></th></tr></thead>'+
+        '<tbody>'+(streamerRowsHtml||'')+'</tbody></table></div>'+
+      '</div>'+
+      '<div class="panel">'+
+        '<div class="panel-head"><h3>'+escapeHtml(t("streamTab.mgmtChannelTitle"))+'</h3></div>'+
+        '<p class="sub" style="padding:0 18px">'+escapeHtml(t("streamTab.mgmtChannelSub"))+'</p>'+
+        '<form id="formAddChannel" class="toolbar" style="padding:0 18px 12px">'+
+          '<div class="field" style="flex:1 1 200px;margin:0"><input id="newChannelInput" type="text" placeholder="'+escapeHtml(t("streamTab.chanNamePh"))+'" autocomplete="off"></div>'+
+          '<button type="submit" class="btn btn-primary btn-sm">'+escapeHtml(t("streamTab.add"))+'</button>'+
+        '</form>'+
+        '<div class="table-scroll" style="max-height:420px;overflow:auto"><table class="stack"><thead><tr><th>'+escapeHtml(t("streamTab.mgmtChannelTitle"))+'</th><th class="num">'+escapeHtml(t("streamTab.colOrdersMonth"))+'</th><th class="num">'+escapeHtml(t("streamTab.colRevenue"))+'</th><th></th></tr></thead>'+
+        '<tbody>'+(channelRowsHtml||'')+'</tbody></table></div>'+
+      '</div>'+
+    '</div>';
+  }
+
+  function wireTeamCard(panel){
+    var sForm = document.getElementById("formAddStreamer");
+    if(sForm) sForm.addEventListener("submit", function(e){
+      e.preventDefault();
+      var nameEl = document.getElementById("newStreamerInput");
+      var mkEl = document.getElementById("newStreamerMarket");
+      addStreamerManaged(nameEl.value, mkEl.value);
+    });
+    var cForm = document.getElementById("formAddChannel");
+    if(cForm) cForm.addEventListener("submit", function(e){
+      e.preventDefault();
+      var nameEl = document.getElementById("newChannelInput");
+      addChannel(nameEl.value);
+    });
+    panel.querySelectorAll("[data-toggle-streamer]").forEach(function(btn){
+      btn.addEventListener("click", function(){ toggleStreamerHidden(btn.getAttribute("data-toggle-streamer")); });
+    });
+    panel.querySelectorAll("[data-toggle-channel]").forEach(function(btn){
+      btn.addEventListener("click", function(){ toggleChannelHidden(btn.getAttribute("data-toggle-channel")); });
+    });
+  }
+
+  // Maps a tab id (as used in TAB_ACCESS/ALL_TABS) to its nav.* i18n key, so
+  // the "What each role sees" reference card can list each role's tabs by
+  // their actual translated sidebar label — matching PNP's vPerm() pattern
+  // of listing TABS.find(...)[1] for each role's tab array.
+  var TAB_NAV_KEY = {
+    "dashboard":"nav.dashboard", "alerts":"nav.alerts", "live-entry":"nav.liveEntry",
+    "orders":"nav.orders", "customers":"nav.customers", "inventory":"nav.inventory",
+    "purchase-orders":"nav.purchaseOrders", "fulfillment":"nav.fulfillment",
+    "streamers":"nav.streamers", "profit":"nav.profit", "finance":"nav.finance",
+    "reconciliation":"nav.reconciliation", "users":"nav.users"
+  };
+
+  async function toggleUserActive(id){
+    var u = state.staff.find(function(x){ return x.id===id; });
+    if(!u) return;
+    if(state.user && state.user.id===id){ toast("You can't lock the account you're signed in as"); return; }
+    var nextActive = u.active===false;
+    if(!nextActive){
+      var adminCount = state.staff.filter(function(x){ return x.role==="Admin" && x.active!==false; }).length;
+      if(u.role==="Admin" && adminCount<=1){ toast("At least one Admin account must remain active"); return; }
+    }
+    if(db && staffCol){
+      try{ await staffCol.doc(id).update({active:nextActive}); }
+      catch(e){ console.warn("user lock toggle failed", e); toast("Could not save — please try again"); return; }
+    }
+    u.active = nextActive;
+    logAction(nextActive?"StaffUnlocked":"StaffLocked", "", u.name);
+    toast(nextActive ? t("users.statusActive")+": "+u.name : t("users.statusLocked")+": "+u.name);
     renderAll();
   }
 
@@ -6259,47 +6954,56 @@
       return (order[a.role]-order[b.role]) || a.name.localeCompare(b.name);
     });
 
-    var refCards = Object.keys(ROLES).map(function(k){
-      var r = ROLES[k], info = ROLE_INFO[k];
-      return '<div class="stat role-ref-card">'+
-        '<span class="role-badge" style="width:fit-content;background:var(--'+r.color+'-bg);color:var(--'+r.color+');border-color:var(--'+r.color+'-border)">'+r.label+'</span>'+
-        '<div class="sub">'+info.summary+'</div>'+
-      '</div>';
+    var roleSeesHtml = Object.keys(ROLES).map(function(k){
+      var r = ROLES[k];
+      var tabs = (TAB_ACCESS[k]||[]).map(function(tabId){
+        var navKey = TAB_NAV_KEY[tabId];
+        return navKey ? t(navKey) : tabId;
+      }).join(" · ");
+      return '<p><b>'+escapeHtml(r.label)+'</b><br><span class="sub">'+escapeHtml(tabs)+'</span></p>';
     }).join("");
 
     var rowsHtml = rows.map(function(u){
       var r = ROLES[u.role];
       var isSelf = state.user && state.user.id===u.id;
       var scope = u.markets==="ALL" ? t("users.allMarkets") : u.markets.map(function(k){ return marketLabel(k); }).join(", ");
-      var caps = (ROLE_INFO[u.role] && ROLE_INFO[u.role].caps) || [];
+      var locked = u.active===false;
       return '<tr>'+
-        '<td class="cell-cust"><div class="name">'+escapeHtml(u.name)+(isSelf?' <span style="color:var(--text-faint);font-weight:600;font-size:11.5px">(you)</span>':'')+'</div></td>'+
-        '<td><span class="role-badge" style="background:var(--'+r.color+'-bg);color:var(--'+r.color+');border-color:var(--'+r.color+'-border)">'+r.label+'</span></td>'+
-        '<td>'+escapeHtml(scope)+'</td>'+
-        '<td style="color:var(--text-muted);font-size:12.5px">'+caps.join(" · ")+'</td>'+
+        '<td data-l="'+escapeHtml(t("users.colUsername"))+'"><b>@'+escapeHtml(u.username||"")+'</b></td>'+
+        '<td data-l="'+escapeHtml(t("users.colDisplayName"))+'">'+escapeHtml(u.name)+(isSelf?' <span style="color:var(--text-faint);font-weight:600;font-size:11.5px">'+escapeHtml(t("users.you"))+'</span>':'')+'</td>'+
+        '<td data-l="'+escapeHtml(t("users.colRole"))+'"><span class="role-badge" style="background:var(--'+r.color+'-bg);color:var(--'+r.color+');border-color:var(--'+r.color+'-border)">'+escapeHtml(r.label)+'</span></td>'+
+        '<td data-l="'+escapeHtml(t("users.colScope"))+'">'+escapeHtml(scope)+'</td>'+
+        '<td data-l="'+escapeHtml(t("users.colStatus"))+'"><span class="tag '+(locked?'Cancel':'Received')+'">'+escapeHtml(locked?t("users.statusLocked"):t("users.statusActive"))+'</span></td>'+
         '<td class="pick-row-actions">'+
-          '<button type="button" class="btn btn-ghost btn-sm" data-edit-user="'+u.id+'">Edit</button>'+
-          '<button type="button" class="btn btn-sm btn-outline-critical" data-remove-user="'+u.id+'">Remove</button>'+
+          '<button type="button" class="btn btn-ghost btn-sm" data-edit-user="'+u.id+'">'+escapeHtml(t("users.edit"))+'</button>'+
+          '<button type="button" class="btn btn-sm btn-outline" data-toggle-active="'+u.id+'">'+escapeHtml(locked?t("users.unlock"):t("users.lock"))+'</button>'+
+          '<button type="button" class="btn btn-sm btn-outline-critical" data-remove-user="'+u.id+'">'+escapeHtml(t("users.remove"))+'</button>'+
         '</td>'+
       '</tr>';
     }).join("");
 
+    var myRoleLabel = state.user ? ROLES[state.user.role].label : "";
     var panel = document.getElementById("panel-users");
     panel.innerHTML =
-      '<div class="stats">'+refCards+'</div>'+
-      '<div class="toolbar"><div style="flex:1 1 auto"></div>'+
-        '<button type="button" class="btn btn-primary btn-sm" id="btnAddUser">+ Add user</button>'+
-      '</div>'+
-      '<div class="panel">'+
-        '<div class="panel-head"><h3>Staff accounts</h3><span class="sub">'+state.staff.length+' account(s)</span></div>'+
-        '<div class="table-scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Market scope</th><th>Key permissions</th><th></th></tr></thead>'+
+      '<div class="top" style="margin-bottom:4px"><div><h1 style="margin:0;font-size:22px">'+escapeHtml(t("users.title"))+'</h1>'+
+        '<p class="sub" style="margin:4px 0 0">'+escapeHtml(t("users.subtitle",{role:myRoleLabel}))+'</p></div></div>'+
+      '<div class="panel" style="margin-top:14px">'+
+        '<div class="panel-head" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">'+
+          '<div><h3>'+escapeHtml(t("users.accountsTitle",{n:state.staff.length}))+'</h3><p class="sub" style="margin:2px 0 0">'+escapeHtml(t("users.accountsSub"))+'</p></div>'+
+          '<button type="button" class="btn btn-primary btn-sm" id="btnAddUser">'+escapeHtml(t("users.addAccount"))+'</button>'+
+        '</div>'+
+        '<div class="table-scroll"><table class="stack"><thead><tr><th>'+escapeHtml(t("users.colUsername"))+'</th><th>'+escapeHtml(t("users.colDisplayName"))+'</th><th>'+escapeHtml(t("users.colRole"))+'</th><th>'+escapeHtml(t("users.colScope"))+'</th><th>'+escapeHtml(t("users.colStatus"))+'</th><th></th></tr></thead>'+
         '<tbody>'+(rowsHtml||'')+'</tbody></table></div>'+
-      '</div>';
+      '</div>'+
+      '<div class="panel" style="margin-top:14px"><div class="panel-head"><h3>'+escapeHtml(t("users.whatRolesSee"))+'</h3></div><div style="padding:12px 18px 16px">'+roleSeesHtml+'</div></div>';
 
     var addBtn = document.getElementById("btnAddUser");
     if(addBtn) addBtn.addEventListener("click", function(){ openUserForm(null); });
     panel.querySelectorAll("[data-edit-user]").forEach(function(btn){
       btn.addEventListener("click", function(){ openUserForm(btn.getAttribute("data-edit-user")); });
+    });
+    panel.querySelectorAll("[data-toggle-active]").forEach(function(btn){
+      btn.addEventListener("click", function(){ toggleUserActive(btn.getAttribute("data-toggle-active")); });
     });
     panel.querySelectorAll("[data-remove-user]").forEach(function(btn){
       btn.addEventListener("click", function(){
@@ -6308,8 +7012,8 @@
           removeUser(btn.getAttribute("data-remove-user"));
         } else {
           btn.dataset.armed = "1";
-          btn.textContent = "Confirm remove?";
-          btn._armTimer = setTimeout(function(){ btn.dataset.armed=""; btn.textContent="Remove"; }, 3000);
+          btn.textContent = t("users.confirmRemove");
+          btn._armTimer = setTimeout(function(){ btn.dataset.armed=""; btn.textContent=t("users.remove"); }, 3000);
         }
       });
     });
@@ -6320,8 +7024,8 @@
   function openUserForm(id){
     editingUserId = id;
     var u = id ? state.staff.find(function(x){ return x.id===id; }) : null;
-    document.getElementById("userDrawerTitle").textContent = u ? "Edit user" : "Add user";
-    document.getElementById("submitUser").textContent = u ? "Save changes" : "Add user";
+    document.getElementById("userDrawerTitle").textContent = u ? t("users.formTitleEdit") : t("users.formTitleAdd");
+    document.getElementById("submitUser").textContent = u ? t("users.submitEdit") : t("users.submitAdd");
 
     var roleOptsHtml = Object.keys(ROLES).map(function(k){
       var selected = u ? (u.role===k) : (k==="CS");
@@ -6334,27 +7038,27 @@
     }).join("");
 
     var loginFieldsHtml = u
-      ? ('<div class="fieldset"><div class="fs-title">Login</div>'+
-          '<div class="field"><label>Username</label><input type="text" value="'+escapeHtml(u.username||"—")+'" disabled></div>'+
-          '<div class="field"><label>New password <span style="font-weight:400;color:var(--text-faint)">(leave blank to keep current)</span></label><input id="u_password" type="password" placeholder="Leave blank to keep current" autocomplete="new-password"></div>'+
+      ? ('<div class="fieldset"><div class="fs-title">'+escapeHtml(t("users.fsLogin"))+'</div>'+
+          '<div class="field"><label>'+escapeHtml(t("users.username"))+'</label><input type="text" value="'+escapeHtml(u.username||"—")+'" disabled></div>'+
+          '<div class="field"><label>'+escapeHtml(t("users.newPassword"))+' <span style="font-weight:400;color:var(--text-faint)">'+escapeHtml(t("users.keepCurrent"))+'</span></label><input id="u_password" type="password" placeholder="'+escapeHtml(t("users.keepCurrent"))+'" autocomplete="new-password"></div>'+
         '</div>')
-      : ('<div class="fieldset"><div class="fs-title">Login</div>'+
-          '<div class="field"><label>Username</label><input id="u_username" type="text" placeholder="e.g. minhanh" autocomplete="off" autocapitalize="off" spellcheck="false"></div>'+
-          '<div class="field"><label>Password</label><input id="u_password" type="password" placeholder="At least 6 characters" autocomplete="new-password"></div>'+
+      : ('<div class="fieldset"><div class="fs-title">'+escapeHtml(t("users.fsLogin"))+'</div>'+
+          '<div class="field"><label>'+escapeHtml(t("users.username"))+'</label><input id="u_username" type="text" placeholder="e.g. minhanh" autocomplete="off" autocapitalize="off" spellcheck="false"></div>'+
+          '<div class="field"><label>'+escapeHtml(t("users.password"))+'</label><input id="u_password" type="password" placeholder="At least 6 characters" autocomplete="new-password"></div>'+
         '</div>');
 
     document.getElementById("userBody").innerHTML =
-      '<div class="fieldset"><div class="fs-title">Account</div>'+
-        '<div class="field"><label>Full name</label><input id="u_name" type="text" placeholder="e.g. Minh Anh" value="'+(u?escapeHtml(u.name):'')+'" autocomplete="off"></div>'+
-        '<div class="field"><label>Role</label><select id="u_role">'+roleOptsHtml+'</select></div>'+
+      '<div class="fieldset"><div class="fs-title">'+escapeHtml(t("users.fsAccount"))+'</div>'+
+        '<div class="field"><label>'+escapeHtml(t("users.fullName"))+'</label><input id="u_name" type="text" placeholder="e.g. Minh Anh" value="'+(u?escapeHtml(u.name):'')+'" autocomplete="off"></div>'+
+        '<div class="field"><label>'+escapeHtml(t("users.role"))+'</label><select id="u_role">'+roleOptsHtml+'</select></div>'+
         '<div class="field">'+
-          '<label>Market scope</label>'+
-          '<div id="u_scope_global" class="banner info" hidden><span class="bmsg">This role always covers every market — no need to pick.</span></div>'+
+          '<label>'+escapeHtml(t("users.marketScope"))+'</label>'+
+          '<div id="u_scope_global" class="banner info" hidden><span class="bmsg">'+escapeHtml(t("users.scopeAlways"))+'</span></div>'+
           '<div id="u_scope_checks" class="us-market-grid">'+marketChecksHtml+'</div>'+
         '</div>'+
       '</div>'+
       loginFieldsHtml+
-      '<div class="fieldset"><div class="fs-title">What this role can do</div>'+
+      '<div class="fieldset"><div class="fs-title">'+escapeHtml(t("users.fsCapabilities"))+'</div>'+
         '<div id="u_role_summary" style="color:var(--text-muted);font-size:13px;line-height:1.5"></div>'+
       '</div>';
 
